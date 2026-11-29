@@ -16,8 +16,8 @@ The hosted suite also intermittently fails the existing
 (one restored subscription instead of two after a deliberately locked OPML
 write); the first hosted run and complete local run pass it. Recovery currently
 compares Settings/OPML modification times with strict `>`, so timestamp ties
-remain a persistence risk requiring separate follow-up. No assertion is
-disabled or weakened for release.
+remain a persistence risk requiring separate follow-up. An unchanged complete
+hosted rerun passes all 2,541 cases; no assertion is disabled or weakened.
 
 New coverage goes beyond the existing suites:
 
@@ -71,7 +71,10 @@ inner identities, architecture-correct reader/refresh-worker/COM executables,
 all seven COM interfaces and matching distribution checksums. Self-contained
 unpackaged ZIPs also build for all three architectures. Release automation builds
 official assets from the release tag; local preflight artifacts predate the final
-commit and are not the release provenance. No package was installed over the
+commit and are not the release provenance. The successful official workflow
+checks out `ea05f59`; downloaded assets for all architectures confirm that commit
+in the application version, production-only assemblies, correct COM registration,
+and matching checksums/GitHub digests for every distribution. No package was installed over the
 user's Store app or real profile. Live multi-PC OneDrive propagation, Partner
 Center submission/certification, real browser permission UI and physical input
 remain outside this audit.
