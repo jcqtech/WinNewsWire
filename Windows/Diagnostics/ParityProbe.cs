@@ -143,6 +143,12 @@ internal static partial class ParityProbe
                     CheckNetworkStartupResponsivenessAsync);
                 return;
             }
+            if (Environment.GetCommandLineArgs().Contains("--feed-activation"))
+            {
+                await CheckAsync("Browser protocol activation, repeated cancellation and account selection",
+                    () => CheckFeedActivationAsync(window, server.Url));
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--thumbnail-viewport")
                 || Environment.GetCommandLineArgs().Contains("--thumbnail-prefetch"))
             {
@@ -661,6 +667,8 @@ internal static partial class ParityProbe
             await CheckAsync("Reader mode retains the selected theme", () => CheckReaderAsync(window));
             await CheckAsync("Decoded feed-image cache, bitmap binding and visible icon pixels", () => CheckFeedImageAsync(window, feed));
             await CheckAsync("Add-feed dialog destination, normalization and cancellation", () => CheckAddFeedDialogAsync(window));
+            await CheckAsync("Browser protocol activation, repeated cancellation and account selection",
+                () => CheckFeedActivationAsync(window, server.Url));
             await CheckAsync("Independent main windows share statuses without sharing selection or undo", () => CheckMultipleWindowsAsync(window));
             await CheckAsync("Explicit derived-cache cleanup preserves live article identity", () => CheckMemoryCleanupAsync(window));
             await CheckAsync("Account statistics, accessible column resizing, sorting and database vacuum", () => CheckAccountStatsAsync(window, server.Url));

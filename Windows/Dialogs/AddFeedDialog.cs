@@ -69,7 +69,7 @@ public static class AddFeedDialog
         void RefillFolders(Folder? selection = null)
         {
             folderCombo.Items.Clear();
-            if (((ComboBoxItem)accountCombo.SelectedItem!).Tag is Account.Account acct)
+            if ((accountCombo.SelectedItem as ComboBoxItem)?.Tag is Account.Account acct)
             {
                 if (!acct.Type.Has(AccountBehavior.DisallowFeedInRootFolder))
                     folderCombo.Items.Add(new ComboBoxItem { Content = "(top level)" });

@@ -6,6 +6,7 @@
       "Modules\\ActivityLog\\Tests\\ActivityLog.Tests\\ActivityLog.Tests.csproj",
       "Modules\\Articles\\Tests\\Articles.Tests\\Articles.Tests.csproj",
       "Tests\\WinNewsWire.Tests\\WinNewsWire.Tests.csproj",
+      "Tests\\WinNewsWire.ComServer.Tests\\WinNewsWire.ComServer.Tests.csproj",
       "Modules\\ArticlesDatabase\\Tests\\ArticlesDatabase.Tests\\ArticlesDatabase.Tests.csproj",
       "Modules\\Core\\Tests\\Core.Tests\\Core.Tests.csproj",
       "Modules\\Database\\Tests\\Database.Tests\\Database.Tests.csproj",

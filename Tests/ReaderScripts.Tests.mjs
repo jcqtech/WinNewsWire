@@ -48,7 +48,7 @@ function openFootnote({ articleLeft = 100, articleWidth = 600, referenceLeft = 3
         parentElement = container;
         hash = "#fn1";
         matches(selector) { return selector === ".footnote"; }
-        closest(selector) { return selector === ".articleBody" ? article : container; }
+        closest(selector) { return selector.split(",").some(part => part.trim() === ".articleBody") ? article : container; }
         getBoundingClientRect() { return { left: referenceLeft, width: 20 }; }
     }
     const document = {

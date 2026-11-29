@@ -2,6 +2,76 @@
 
 ## Current verification
 
+### 2026-11-29 merged-branch release audit (1.3.0.0)
+
+Both active remote feature heads (COM scripting and OneDrive sync) are ancestors
+of the integrated `main`. The final serial solution-filter run passes **2,541
+cases, none skipped**, including all 390 Account cases and 20 COM cases with
+real out-of-process x86/x64 clients. COM is now included in the normal filter.
+The browser/reader JavaScript run passes **32/32**. An earlier concurrent run
+had one refresh-worker retry deadline failure under packaging/test contention;
+the complete serial rerun passes without changing deadlines or assertions.
+
+New coverage goes beyond the existing suites:
+
+- The native `--feed-activation` check executes twelve protocol/cancellation
+  cases across `x-winnewswire-feed:`, `feed:` and `feeds:`. It checks escaped
+  query/fragment preservation, empty input, absent/reselected account, repeated
+  cancellation, unchanged subscriptions/selection/status/destination settings,
+  and no lingering busy state. Clearing the account reproduced a real
+  `NullReferenceException` in `AddFeedDialog.RefillFolders`. The null-safe account
+  check fixes it. An exact reversal after implementation reproduces the same
+  exception with the final test; restoring the fix passes all twelve cases.
+- Five new tests execute the shipped extension popup scripts with browser/DOM
+  fixtures, checking retryable canceled handoffs, unsupported pages, saved
+  reader changes, failed-save rollback and escaped URLs. These do not simulate
+  the browser's external-protocol permission prompt.
+- A new real-filesystem/SQLite OneDrive and scripting integration case round
+  trips read/star changes between two accounts and verifies remote subscription
+  deletion invalidates scripting references while retaining article history.
+- The reader footnote test's fake `closest()` now understands selector lists
+  used by production. Its assertions and production reader script are unchanged.
+
+The broad native harness is **not fully green**: the first integrated run passes
+47/53 groups, and a final settled run passes 48/53. The latter fails reader-theme
+retention, reading-position restoration, minimum article width, menu Find and
+toolbar search focus. Unchanged pre-integration `main` (`54f4858`) also fails
+these areas (restoration in its isolated run), plus other timing-sensitive
+groups, and exits with a native access violation after writing its full results.
+The first integrated run's additional article-Find failure passes in the settled
+run; it is not counted as a permanent fix.
+
+The separate 68-option native matrix passes **62/68**, without timeouts.
+Grayscale thumbnails, icon retention, thumbnail fit, toolbar layout, restoration
+and timeline visibility fail on both integrated and unchanged source. This
+baseline evidence does not make those checks passing or certify the underlying
+UX. All **75** post-exit saved-window comparisons (initial full run, 68 isolated
+runs and six final runs) exactly match the captured expected state.
+
+Additional native workload and direct article-scrolling checks pass. The
+independently driven trusted-browser input gate passes all six groups: reader
+and embedded-page input-to-presented-scroll are **29.7/32.6 ms**, with no added
+animation, and simulated browser touchscreen momentum retains 268 pixels.
+This is not physical touchpad/touchscreen certification or a whole-desktop
+performance guarantee.
+
+The long-session reader run passes 14/15 groups. Its closed-window native-owner
+retention assertion fails identically on unchanged `main` (also 14/15); this
+existing lifetime gate remains unresolved rather than being suppressed.
+
+Store packaging preflight succeeds for x86/x64/arm64 at **1.3.0.0**, with matching
+inner identities, architecture-correct reader/refresh-worker/COM executables,
+all seven COM interfaces and matching distribution checksums. Self-contained
+unpackaged ZIPs also build for all three architectures. Release automation builds
+official assets from the release tag; local preflight artifacts predate the final
+commit and are not the release provenance. No package was installed over the
+user's Store app or real profile. Live multi-PC OneDrive propagation, Partner
+Center submission/certification, real browser permission UI and physical input
+remain outside this audit.
+
+The earlier dated sections below are historical evidence, not superseding
+results for this merged release.
+
 The 2026-11-14 follow-up review is in [PARITY_REVIEW.md](PARITY_REVIEW.md).
 The 2026-11-14 complete backend run executed **2,462 passing cases, none skipped**,
 including all 363 Account tests. The contradictory unsupported/default-profile

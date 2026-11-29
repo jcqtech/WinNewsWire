@@ -1,5 +1,6 @@
 using System.Text.Json;
 using WinNewsWire.Account;
+using WinNewsWire.Account.OneDrive;
 using WinNewsWire.AppShared.Scripting;
 using WinNewsWire.Articles;
 using WinNewsWire.Core;
@@ -160,6 +161,51 @@ public sealed class ScriptingServiceTests : IDisposable
         Assert.False((await _service.HandleAsync(new("get", new(ScriptingObjectKind.Application, _account.AccountID)))).Success);
         Assert.Throws<JsonException>(() => ScriptingProtocol.Parse("""{"command":"get","credentials":true}"""));
         Assert.Throws<JsonException>(() => ScriptingProtocol.Parse("""{"command":"get","target":{"kind":1}}"""));
+    }
+
+    [Fact]
+    public async Task ScriptedOneDriveArticleChangesRoundTripAndInvalidateReferencesAfterRemoteDeletion()
+    {
+        var cloud = Path.Combine(_directory, "cloud");
+        Directory.CreateDirectory(cloud);
+        var first = new Account.Account("onedrive-script-first", AccountType.OneDrive, "First",
+            new OneDriveAccountDelegate(cloud));
+        var second = new Account.Account("onedrive-script-second", AccountType.OneDrive, "Second",
+            new OneDriveAccountDelegate(cloud));
+        _accounts.AddRange([first, second]);
+        var feed = first.AddFeed("https://example.test/scripted-sync", "Scripted sync");
+        var article = new Article(first.AccountID, "sync-db-id", feed.FeedID, "sync-publisher-id",
+            "Synced title", "<p>Synced body</p>", null, null, "https://example.test/article", null,
+            null, null, DateTime.UtcNow, null, null, null,
+            new ArticleStatus("sync-db-id", false, false, DateTime.UtcNow));
+        await first.Database.UpdateArticlesAsync([article]);
+        var reference = new ScriptingReference(ScriptingObjectKind.Article, first.AccountID,
+            FeedID: feed.FeedID, ArticleID: article.UniqueID);
+        foreach (var property in new[] { "read", "starred" })
+        {
+            var changed = await _service.HandleAsync(new("set", reference, property, JsonSerializer.SerializeToElement(true)));
+            Assert.True(changed.Success, changed.Error?.Message);
+        }
+        await first.SyncArticleStatusAsync();
+        await second.SyncArticleStatusAsync();
+        var received = Assert.Single(await second.Database.FetchArticlesAsync(feed.FeedID));
+        Assert.True(received.Status.Read);
+        Assert.True(received.Status.Starred);
+        Assert.Equal("<p>Synced body</p>", received.ContentHtml);
+        await second.MarkAsync([received.ArticleID], ArticleStatus.Key.Starred, false);
+        await second.MarkAsync([received.ArticleID], ArticleStatus.Key.Read, false);
+        await second.SyncArticleStatusAsync();
+        await first.SyncArticleStatusAsync();
+        var flags = await _service.HandleAsync(new("getMany", Property: "starred", Targets: [reference]));
+        Assert.True(flags.Success, flags.Error?.Message);
+        Assert.False(flags.Value!.Value[0].GetBoolean());
+        Assert.False((await _service.HandleAsync(new("get", reference, "read"))).Value!.Value.GetBoolean());
+        await second.RemoveFeedAsync(Assert.Single(second.FlattenedFeeds()), null);
+        await second.SyncArticleStatusAsync();
+        await first.SyncArticleStatusAsync();
+        Assert.Empty(first.FlattenedFeeds());
+        Assert.False((await _service.HandleAsync(new("exists", reference))).Value!.Value.GetBoolean());
+        Assert.Equal("Synced title", Assert.Single(await first.Database.FetchArticlesByIDsAsync([article.ArticleID])).Title);
     }
 
     [Fact]

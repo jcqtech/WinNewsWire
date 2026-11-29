@@ -1756,6 +1756,31 @@ dependencies remain declared for Store deployment. No test certificate is needed
 for this upload: Microsoft signs the distributed packages. Store certification
 still happens in Partner Center; a local build is not certification.
 
+### Automated Store and unpackaged releases
+
+`Tools\Build-Release.ps1` builds the multi-architecture Store upload and bundle,
+extracts individual x86/x64/arm64 MSIX files, and publishes self-contained
+unpackaged ZIPs for the same architectures. It checks inner package identities,
+versions, native executable architectures, COM payloads, and unwanted test/build
+files, then writes `SHA256SUMS.txt`. Run it from a Visual Studio installation
+with Desktop Bridge; optionally pass `-OutputDirectory <absolute-path>`.
+Update both the package manifest and application version properties before
+building a new version.
+
+The `Release` GitHub Actions workflow runs the .NET suite (including COM) and
+browser/reader JavaScript tests before invoking this builder. Push a tag matching
+the manifest, for example `v1.3.0.0`, to build from that exact commit and upload all
+distributions and checksums to a **draft** GitHub Release. Review the build and
+release notes before publishing the draft. A manual workflow run retains the
+same distributions as an Actions artifact without creating a release.
+
+The MSIX/MSIXBUNDLE files are unsigned Store-submission artifacts, not trusted
+sideload installers. Submit the MSIXUPLOAD through Partner Center for Store
+signing and certification. For direct use outside the Store, extract the
+matching unpackaged ZIP and launch `WinNewsWire.exe`; these builds include their
+.NET and Windows App SDK runtimes. WebView2 remains required. Native interactive
+UI probes are separate from CI and must not be implied by a green workflow.
+
 ### Unsigned single-architecture package
 
 Unsigned x64 Release packaging uses Visual Studio MSBuild:
