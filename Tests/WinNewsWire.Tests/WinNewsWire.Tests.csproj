@@ -18,4 +18,7 @@
     <ProjectReference Include="..\..\Modules\Account\Account.csproj" />
     <ProjectReference Include="..\..\Modules\Parsers\Parsers.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Windows\AppRuntime\WebViewShutdown.cs" Link="AppRuntime\WebViewShutdown.cs" />
+  </ItemGroup>
 </Project>

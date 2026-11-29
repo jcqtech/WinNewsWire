@@ -488,8 +488,8 @@ public sealed partial class MainContent : UserControl
         }
         finally
         {
-            try { WebPageView?.Close(); }
-            finally { ContentWebView?.Close(); }
+            await AppRuntime.WebViewShutdown.CloseAsync(
+                () => WebPageView?.Close(), () => ContentWebView?.Close());
         }
     }
 

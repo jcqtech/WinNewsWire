@@ -67,6 +67,11 @@ internal static partial class ParityProbe
                 await CheckAsync("Pure WinUI and application window resource comparison", () => CheckWindowResourcesAsync(window));
                 return;
             }
+            if (Environment.GetCommandLineArgs().Contains("--webview-shutdown"))
+            {
+                await CheckAsync("Repeated WebView shutdown after CDP responses", () => CheckWebViewShutdownAsync(window));
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--bugbash-restart"))
             {
                 await CheckAsync("Bugbash restart preserves subscriptions and read/star state", () => CheckBugbashRestartAsync(window));
