@@ -1772,7 +1772,12 @@ browser/reader JavaScript tests before invoking this builder. Push a tag matchin
 the manifest, for example `v1.3.0.0`, to build from that exact commit and upload all
 distributions and checksums to a **draft** GitHub Release. Review the build and
 release notes before publishing the draft. A manual workflow run retains the
-same distributions as an Actions artifact without creating a release.
+same distributions as an Actions artifact without creating a release. To retry
+with updated workflow infrastructure while retaining the original source tag,
+run the workflow manually on `main` and supply that existing tag as `release_tag`;
+checkout and asset publication both use the requested tag. The workflow installs
+an explicit x86 .NET runtime for the COM type-library exporter, avoiding an x64
+`DOTNET_ROOT` inherited from SDK setup.
 
 The MSIX/MSIXBUNDLE files are unsigned Store-submission artifacts, not trusted
 sideload installers. Submit the MSIXUPLOAD through Partner Center for Store

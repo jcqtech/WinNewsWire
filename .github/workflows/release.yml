@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing release tag to rebuild and attach assets to (blank: artifact only)'
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -17,9 +22,22 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - name: Set up x86 COM exporter runtime
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'dotnet-install.ps1'
+          Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile $installer
+          $runtime = Join-Path $env:RUNNER_TEMP 'dotnet-x86'
+          & $installer -Channel 8.0 -Runtime dotnet -Architecture x86 -InstallDir $runtime -NoPath
+          if ($LASTEXITCODE -ne 0) { throw 'x86 runtime installation failed.' }
+          "DOTNET_ROOT_X86=$runtime" >> $env:GITHUB_ENV
+          & "$runtime\dotnet.exe" --list-runtimes
+          if ($LASTEXITCODE -ne 0) { throw 'x86 runtime verification failed.' }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -31,22 +49,23 @@ jobs:
         run: .\Tools\Build-Release.ps1 -OutputDirectory '${{ runner.temp }}\release'
       - uses: actions/upload-artifact@v4
         with:
-          name: WinNewsWire-${{ github.ref_name }}
+          name: WinNewsWire-${{ inputs.release_tag || github.ref_name }}
           path: ${{ runner.temp }}/release/Assets/*
           if-no-files-found: error
           compression-level: 0
       - name: Publish release assets
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: pwsh
         run: |
           $version = ([xml](Get-Content Packaging\Package.appxmanifest)).Package.Identity.Version
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and package version differ.' }
-          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($env:RELEASE_TAG -ne "v$version") { throw 'Tag and package version differ.' }
+          gh release view $env:RELEASE_TAG *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:GITHUB_REF_NAME --verify-tag --draft --title "WinNewsWire $version" --generate-notes
+            gh release create $env:RELEASE_TAG --verify-tag --draft --title "WinNewsWire $version" --generate-notes
             if ($LASTEXITCODE -ne 0) { throw 'Release creation failed.' }
           }
-          gh release upload $env:GITHUB_REF_NAME (Get-ChildItem '${{ runner.temp }}\release\Assets' -File).FullName --clobber
+          gh release upload $env:RELEASE_TAG (Get-ChildItem '${{ runner.temp }}\release\Assets' -File).FullName --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release asset upload failed.' }
