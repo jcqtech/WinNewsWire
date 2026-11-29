@@ -33,7 +33,7 @@ jobs:
           $installer = Join-Path $env:RUNNER_TEMP 'dotnet-install.ps1'
           Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile $installer
           $runtime = Join-Path $env:RUNNER_TEMP 'dotnet-x86'
-          & $installer -Channel 8.0 -Runtime dotnet -Architecture x86 -InstallDir $runtime -NoPath
+          pwsh -NoLogo -NoProfile -File $installer -Channel 8.0 -Runtime dotnet -Architecture x86 -InstallDir $runtime -NoPath
           if ($LASTEXITCODE -ne 0) { throw 'x86 runtime installation failed.' }
           "DOTNET_ROOT_X86=$runtime" >> $env:GITHUB_ENV
           & "$runtime\dotnet.exe" --list-runtimes
