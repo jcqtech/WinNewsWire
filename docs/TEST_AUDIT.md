@@ -11,6 +11,13 @@ real out-of-process x86/x64 clients. COM is now included in the normal filter.
 The browser/reader JavaScript run passes **32/32**. An earlier concurrent run
 had one refresh-worker retry deadline failure under packaging/test contention;
 the complete serial rerun passes without changing deadlines or assertions.
+The hosted suite also intermittently fails the existing
+`FailedOpmlWriteIsReportedAndNewerSettingsSurviveRestart` recovery assertion
+(one restored subscription instead of two after a deliberately locked OPML
+write); the first hosted run and complete local run pass it. Recovery currently
+compares Settings/OPML modification times with strict `>`, so timestamp ties
+remain a persistence risk requiring separate follow-up. No assertion is
+disabled or weakened for release.
 
 New coverage goes beyond the existing suites:
 
