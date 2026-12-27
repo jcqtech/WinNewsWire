@@ -23,6 +23,7 @@ public static class AccountTypePickerDialog
         AccountType.Inoreader => AddReaderApiAccountSheet.ShowAsync(root, ReaderAPI.ReaderAPIVariant.Inoreader, existing: account),
         AccountType.BazQux => AddReaderApiAccountSheet.ShowAsync(root, ReaderAPI.ReaderAPIVariant.BazQux, existing: account),
         AccountType.TheOldReader => AddReaderApiAccountSheet.ShowAsync(root, ReaderAPI.ReaderAPIVariant.TheOldReader, existing: account),
+        AccountType.Miniflux => MinifluxAccountSheet.ShowAsync(root, account),
         _ => throw new NotSupportedException("This account does not use remote credentials.")
     };
 
@@ -39,6 +40,7 @@ public static class AccountTypePickerDialog
         new AccountOption(AccountType.Inoreader, "Inoreader", "Sync with Inoreader (Reader API).", "\uE7C3"),
         new AccountOption(AccountType.BazQux, "BazQux", "Sync with BazQux Reader.", "\uE7C3"),
         new AccountOption(AccountType.TheOldReader, "The Old Reader", "Sync with The Old Reader.", "\uE7C3"),
+        new AccountOption(AccountType.Miniflux, "Miniflux", "Sync with Miniflux using an API token or username and password.", "\uE7C3"),
     };
 
     public static async Task<Account.Account?> ShowAsync(XamlRoot root)
@@ -91,6 +93,7 @@ public static class AccountTypePickerDialog
             AccountType.Inoreader => await AddReaderApiAccountSheet.ShowAsync(root, ReaderAPI.ReaderAPIVariant.Inoreader),
             AccountType.BazQux => await AddReaderApiAccountSheet.ShowAsync(root, ReaderAPI.ReaderAPIVariant.BazQux),
             AccountType.TheOldReader => await AddReaderApiAccountSheet.ShowAsync(root, ReaderAPI.ReaderAPIVariant.TheOldReader),
+            AccountType.Miniflux => await MinifluxAccountSheet.ShowAsync(root),
             _ => null,
         };
     }

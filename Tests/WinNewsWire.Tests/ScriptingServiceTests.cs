@@ -107,6 +107,17 @@ public sealed class ScriptingServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task NativeMinifluxAccountsExposeTheirScriptingType()
+    {
+        var account = new Account.Account("miniflux-script", AccountType.Miniflux, "Miniflux",
+            new Miniflux.MinifluxAccountDelegate());
+        _accounts.Add(account);
+        var properties = await _service.HandleAsync(new("get", new(ScriptingObjectKind.Account, account.AccountID), "properties"));
+        Assert.True(properties.Success, properties.Error?.Message);
+        Assert.Equal("Mnfx", properties.Value!.Value.GetProperty("accountType").GetString());
+    }
+
+    [Fact]
     public async Task ArticleIdsAreFeedSuppliedAndWritableFlagsUseTheAccountFacade()
     {
         var article = new Article(_account.AccountID, "database-id", _feed.FeedID, "feed-supplied-id", "Title",

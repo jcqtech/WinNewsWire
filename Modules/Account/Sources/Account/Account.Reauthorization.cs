@@ -12,14 +12,17 @@ public sealed partial class Account
         var username = ValidateAuthentication(Type, replacement, credentials);
         return RunOperationAsync(async token =>
         {
-            if (CredentialUsername is { } previous && !previous.Equals(username, StringComparison.OrdinalIgnoreCase))
+            var oldUsername = CredentialUsername;
+            var oldServer = AccountCredentials.ServerFor(Type, Server);
+            var newServer = AccountCredentials.ServerFor(Type, replacement.Server ?? Server);
+            if (Type != AccountType.Miniflux && CredentialUsername is { } previous && !previous.Equals(username, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Sign in to the same remote account. Add a separate account to use a different identity.");
-            if (CredentialUsername is not null && Server is { } endpoint && replacement.Server is { } newEndpoint
+            if (Type != AccountType.Miniflux && CredentialUsername is not null && Server is { } endpoint && replacement.Server is { } newEndpoint
                 && !Uri.Equals(new Uri(endpoint, UriKind.RelativeOrAbsolute), new Uri(newEndpoint, UriKind.RelativeOrAbsolute)))
                 throw new InvalidOperationException("Reauthorization cannot change the server of an identified account.");
             await Delegate.WaitForPendingWorkAsync(token);
             token.ThrowIfCancellationRequested();
-            CredentialsManager.StoreMany(credentials, AccountCredentials.ServerFor(Type, replacement.Server ?? Server));
+            CredentialsManager.StoreMany(credentials, newServer, replaceExisting: Type == AccountType.Miniflux);
             Settings.SetAuthenticationMetadata(username, replacement.Server);
             var previousDelegate = Delegate;
             Delegate = replacement;
@@ -30,6 +33,11 @@ public sealed partial class Account
                 Trace.TraceError($"Authentication preferences were saved, but the legacy account metadata mirror could not be updated: {error}");
             }
             AccountStructureChanged?.Invoke(this, EventArgs.Empty);
+            if (Type == AccountType.Miniflux && oldUsername is not null && (oldUsername != username || oldServer != newServer))
+            {
+                CredentialsManager.Remove(CredentialsType.MinifluxAPIToken, oldServer, oldUsername);
+                CredentialsManager.Remove(CredentialsType.MinifluxBasic, oldServer, oldUsername);
+            }
         }, ct);
     }
 
@@ -46,6 +54,8 @@ public sealed partial class Account
             AccountType.Feedly => CredentialsType.OAuthAccessToken,
             AccountType.NewsBlur => CredentialsType.NewsBlurSessionId,
             AccountType.Feedbin => CredentialsType.Basic,
+            AccountType.Miniflux => credentials.Any(value => value.Type == CredentialsType.MinifluxAPIToken)
+                ? CredentialsType.MinifluxAPIToken : CredentialsType.MinifluxBasic,
             _ => CredentialsType.ReaderBasic
         };
         if (!credentials.Any(value => value.Type == required))

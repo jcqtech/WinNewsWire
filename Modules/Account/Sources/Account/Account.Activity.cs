@@ -13,4 +13,7 @@ public sealed partial class Account
 
     public Task LogActivityAsync(ActivityKind kind, Func<Task> work, string? detail = null, Func<string?>? successMessage = null)
         => ActivityLogger.Shared.LogActivityAsync(ActivityOwner, kind, work, detail, successMessage);
+
+    internal Task<T> LogRefreshPageAsync<T>(ActivityKind kind, Func<Task<T>> fetch, Func<T, string?> message)
+        => LogActivityAsync(kind, fetch, ActivityLogger.Shared.NextTaskNumberString(), message);
 }

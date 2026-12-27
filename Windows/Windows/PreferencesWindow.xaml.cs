@@ -424,19 +424,25 @@ public sealed partial class PreferencesWindow : Window
         }
     }
 
-    private void OpenThemesFolder_Click(object sender, RoutedEventArgs e)
+    private async void OpenThemesFolder_Click(object sender, RoutedEventArgs e)
     {
-        var path = WinNewsWire.AppShared.ArticleThemes.ArticleThemesManager.Shared.FolderPath;
-        try { System.IO.Directory.CreateDirectory(path); } catch { }
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = path,
-                UseShellExecute = true,
-            });
-        }
-        catch { }
+        try { await WinNewsWire.Helpers.ThemeNavigation.OpenFolderAsync(); }
+        catch (Exception error) when (WinNewsWire.Helpers.ThemeNavigation.IsNavigationError(error))
+        { ReportThemeNavigationError(error); }
+    }
+
+    private async void OpenThemesGallery_Click(object sender, RoutedEventArgs e)
+    {
+        try { await WinNewsWire.Helpers.ThemeNavigation.OpenGalleryAsync(); }
+        catch (Exception error) when (WinNewsWire.Helpers.ThemeNavigation.IsNavigationError(error))
+        { ReportThemeNavigationError(error); }
+    }
+
+    private void ReportThemeNavigationError(Exception error)
+    {
+        App.LogException("Open theme destination", error);
+        ThemeErrorText.Text = string.Format(System.Globalization.CultureInfo.CurrentCulture, AppStrings.Get("ThemeNavigationError"), error.Message);
+        ThemeErrorText.Visibility = Visibility.Visible;
     }
 
     private void NotificationsEnabled_Changed(object sender, RoutedEventArgs e)

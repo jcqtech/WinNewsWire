@@ -29,6 +29,12 @@ public sealed partial class MainWindow : Window
     private bool _titleBarInputDirty = true;
     private int _themeMenuUpdateQueued;
     internal System.Threading.Tasks.Task ContentInitialization => MainContentControl.Initialization;
+    internal void ReportAccountSetupRefreshError(Account.Account account, Exception error)
+    {
+        if (_closed) return;
+        MainContentControl.ViewModel.StatusMessage = string.Format(System.Globalization.CultureInfo.CurrentCulture,
+            AppStrings.Get("AccountSetupRefreshError"), account.NameForDisplay, error.Message);
+    }
     internal System.Collections.Generic.IEnumerable<WinNewsWire.Articles.Article> TimelineArticles
         => MainContentControl.ViewModel.ArticleItems.Select(item => item.SourceArticle).OfType<WinNewsWire.Articles.Article>();
 
@@ -67,6 +73,9 @@ public sealed partial class MainWindow : Window
             Menu_ToggleFullScreen(MenuFullScreen, new RoutedEventArgs());
         };
         ((UIElement)Content).KeyboardAccelerators.Add(fullScreenAccelerator);
+        var inspectorAccelerator = new KeyboardAccelerator { Key = VirtualKey.F12 };
+        inspectorAccelerator.Invoked += (_, args) => args.Handled = MainContentControl.TryOpenWebInspector();
+        ((UIElement)Content).KeyboardAccelerators.Add(inspectorAccelerator);
 
         Title = "WinNewsWire";
         ExtendsContentIntoTitleBar = true;

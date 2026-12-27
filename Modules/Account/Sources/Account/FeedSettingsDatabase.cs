@@ -156,6 +156,16 @@ public sealed class FeedSettingsDatabase : IDisposable
         command.ExecuteNonQuery();
     });
 
+    internal void DeleteSettings(IEnumerable<string> feedUrls) => _queue.Run(connection =>
+    {
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM feedSettings WHERE feedURL = @url;";
+        var parameter = command.Parameters.Add("@url", SqliteType.Text);
+        foreach (var url in feedUrls) { parameter.Value = url; command.ExecuteNonQuery(); }
+        transaction.Commit();
+    });
+
     public void DeleteSettingsForFeedsNotIn(IReadOnlySet<string> feedUrls)
     {
         if (feedUrls.Count == 0) return;

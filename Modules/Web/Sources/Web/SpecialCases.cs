@@ -29,9 +29,6 @@ public static class SpecialCases
     public static bool IsYouTubeUrl(this Uri url)
         => UrlStringMatchesDomain(url.AbsoluteUri, [YouTubeHostName]);
 
-    public static bool IsRedditUrl(this Uri url)
-        => UrlStringMatchesDomain(url.AbsoluteUri, [RedditHostName]);
-
     public static bool IsRelayFMBlogUrl(this Uri url)
         => UrlStringMatchesDomain(url.AbsoluteUri, [RelayFMHostName])
            && (url.AbsolutePath == "/blog" || url.AbsolutePath.StartsWith("/blog/", StringComparison.Ordinal));

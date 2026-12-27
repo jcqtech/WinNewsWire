@@ -38,7 +38,7 @@ public static class CredentialsManager
 
     public static void Store(Credentials credentials, string server) => StoreMany([credentials], server);
 
-    public static void StoreMany(IReadOnlyCollection<Credentials> credentials, string server)
+    public static void StoreMany(IReadOnlyCollection<Credentials> credentials, string server, bool replaceExisting = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(server);
         if (credentials.Count == 0) throw new ArgumentException("No credentials were supplied.", nameof(credentials));
@@ -48,7 +48,7 @@ public static class CredentialsManager
             throw new ArgumentException("A credential bundle must contain valid types for one username.", nameof(credentials));
         lock (Gate)
         {
-            var existing = LoadForUpdate(server, username);
+            var existing = replaceExisting ? new Dictionary<CredentialsType, Credentials>() : LoadForUpdate(server, username);
             foreach (var value in credentials) existing[value.Type] = value;
             SaveBundle(server, username, existing);
             RemoveMigratedLegacyFiles(server, username);

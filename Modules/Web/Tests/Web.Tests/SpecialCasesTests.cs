@@ -6,23 +6,6 @@ namespace WinNewsWire.Web.Tests;
 public class SpecialCasesTests
 {
     [Fact]
-    public void IsRedditUrlMatchesSubdomains()
-    {
-        Assert.True(new Uri("https://www.reddit.com/r/swift/.rss").IsRedditUrl());
-        Assert.True(new Uri("https://old.reddit.com/r/swift/.rss").IsRedditUrl());
-        Assert.True(new Uri("https://np.reddit.com/r/swift/.rss").IsRedditUrl());
-        Assert.True(new Uri("https://reddit.com/r/swift/.rss").IsRedditUrl());
-    }
-
-    [Fact]
-    public void IsRedditUrlRejectsLookalikes()
-    {
-        Assert.False(new Uri("https://notreddit.com/feed").IsRedditUrl());
-        Assert.False(new Uri("https://reddit.com.evil.example/feed").IsRedditUrl());
-        Assert.False(new Uri("https://example.com/r/reddit.com").IsRedditUrl());
-    }
-
-    [Fact]
     public void IsYoutubeUrlMatchesSubdomains()
     {
         Assert.True(new Uri("https://www.youtube.com/watch?v=abc").IsYouTubeUrl());

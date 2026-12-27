@@ -549,7 +549,7 @@ public sealed partial class MainContent : UserControl
             if (_shuttingDown) return;
             WinNewsWire.Web.UserAgent.BrowserValue = ContentWebView.CoreWebView2.Settings.UserAgent;
             ContentWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-            ContentWebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            ContentWebView.CoreWebView2.Settings.AreDevToolsEnabled = true;
             ContentWebView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
             ContentWebView.CoreWebView2.Settings.IsStatusBarEnabled = false;
 
@@ -601,6 +601,9 @@ public sealed partial class MainContent : UserControl
             };
             ContentWebView.CoreWebView2.NavigationCompleted += OnArticleNavigationCompleted;
             ContentWebView.CoreWebView2.DOMContentLoaded += OnArticleDomContentLoaded;
+            // Run cleanup before theme DOMContentLoaded handlers can add their own typography.
+            await ContentWebView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(ArticleProcessingBootstrap.Value);
+            if (_shuttingDown) return;
             var interaction = InitializeReaderInteractionAsync(ContentWebView.CoreWebView2);
             TrackBrowserTask(interaction);
             await interaction;
@@ -639,18 +642,59 @@ public sealed partial class MainContent : UserControl
     private void OnArticleDomContentLoaded(CoreWebView2 sender, CoreWebView2DOMContentLoadedEventArgs args)
         => TrackBrowserTask(ProcessArticleDocumentAsync(sender, args));
 
+    private static readonly Lazy<string> ArticleProcessingBootstrap = new(() =>
+        "(function () { if (window.top !== window || window.__wnwProcessorInstalled) return;\n"
+        + AppShared.ArticleRendering.ArticleRenderer.BrowserScripts
+        + """
+
+        ;const process = processPage;
+        const settledStylesheets = new WeakSet();
+        let requested = false;
+        processPage = function () {
+            if (window.__wnwArticleProcessed) return true;
+            requested = true;
+            if (document.readyState !== "complete"
+                && Array.from(document.querySelectorAll('link[rel~="stylesheet"]'))
+                    .some(link => !link.disabled && !link.sheet && !settledStylesheets.has(link))) return false;
+            document.removeEventListener("load", stylesheetSettled, true);
+            document.removeEventListener("error", stylesheetSettled, true);
+            window.removeEventListener("load", documentLoaded);
+            process();
+            return true;
+        };
+        const stylesheetSettled = event => {
+            if (!(event.target instanceof HTMLLinkElement)) return;
+            settledStylesheets.add(event.target);
+            if (requested) processPage();
+        };
+        const documentLoaded = () => { if (requested) processPage(); };
+        document.addEventListener("load", stylesheetSettled, true);
+        document.addEventListener("error", stylesheetSettled, true);
+        window.addEventListener("load", documentLoaded);
+        window.__wnwProcessArticle = processPage;
+        window.selectedHTML = selectedHTML;
+        window.stopMediaPlayback = stopMediaPlayback;
+        window.__wnwProcessorInstalled = true;
+        })();
+        """);
+
     private async Task ProcessArticleDocumentAsync(CoreWebView2 sender, CoreWebView2DOMContentLoadedEventArgs args)
     {
         if (_shuttingDown || args.NavigationId != _articleNavigationId) return;
         try
         {
             // ExecuteScriptAsync remains available when untrusted document scripts are disabled.
-            var script = "(function () { if (window.__wnwArticleProcessed) return;\n"
-                + AppShared.ArticleRendering.ArticleRenderer.BrowserScripts
-                + "\n;const process = processPage; processPage = function () { if (!window.__wnwArticleProcessed) process(); };"
-                + "window.selectedHTML = selectedHTML; window.stopMediaPlayback = stopMediaPlayback; processPage(); })();";
-            await sender.ExecuteScriptAsync(script);
+            var processed = await sender.ExecuteScriptAsync(ArticleProcessingBootstrap.Value + "window.__wnwProcessArticle();");
+            // Disabled document scripting also suppresses stylesheet callbacks; the trusted host can still finish cleanup.
+            while (processed == "false")
+            {
+                if (_shuttingDown || args.NavigationId != _articleNavigationId) return;
+                await Task.Delay(25);
+                if (_shuttingDown || args.NavigationId != _articleNavigationId) return;
+                processed = await sender.ExecuteScriptAsync("window.__wnwProcessArticle();");
+            }
             if (_shuttingDown || args.NavigationId != _articleNavigationId) return;
+            if (processed != "true") throw new InvalidOperationException("The reader's document cleanup did not complete.");
             await InstallReaderInteractionAsync(sender, args.NavigationId);
             if (_shuttingDown || args.NavigationId != _articleNavigationId) return;
             var scroll = _restoreArticleScrollPosition > 0
@@ -1744,7 +1788,10 @@ public sealed partial class MainContent : UserControl
         bool invertPreference = (InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Shift)
             & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
         e.Handled = true;
-        await OpenLinkInBrowserAsync(article.Link, invertPreference);
+        var marking = article.IsRead ? Task.CompletedTask
+            : ViewModel.MarkArticlesAsync([article], WinNewsWire.Articles.ArticleStatus.Key.Read, true);
+        try { await OpenLinkInBrowserAsync(article.Link, invertPreference); }
+        finally { await marking; }
     }
 
     private void SidebarContextMenu_Closed(object? sender, object e)
@@ -1859,7 +1906,7 @@ public sealed partial class MainContent : UserControl
         // check visual; we still set Tag so the existing dispatcher pattern works.
         var notifyToggle = new ToggleMenuFlyoutItem
         {
-            Text = feed.NotificationDisplayName,
+            Text = AppStrings.Get("NotifyAboutNewArticles"),
             IsChecked = feed.NewArticleNotificationsEnabled,
             Tag = item,
         };

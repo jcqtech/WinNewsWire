@@ -228,18 +228,12 @@ public sealed partial class Account : IDisplayNameProvider, IOpmlRepresentable, 
     {
         var normalized = OPMLNormalizer.Normalize(items);
         // Create complete new settings in one transaction, not one synchronous write per property.
-        var newSettings = normalized.SelectMany(item => item.FeedSpecifier is null ? item.Children : [item])
+        CreateMissingFeedSettings(normalized.SelectMany(item => item.FeedSpecifier is null ? item.Children : [item])
             .Select(item => item.FeedSpecifier).OfType<OpmlFeedSpecifier>()
-            .DistinctBy(specifier => specifier.FeedUrl, StringComparer.Ordinal)
             .Where(specifier => !_feedSettingsByUrl.ContainsKey(specifier.FeedUrl))
             .Select(specifier => (Url: specifier.FeedUrl, Settings: new FeedSettingsDatabase.Row(specifier.FeedUrl,
                 HomePageUrl: string.IsNullOrEmpty(specifier.HomePageUrl) ? null : specifier.HomePageUrl.NormalizedUrl(),
-                EditedName: isManualImport ? specifier.Title : null))).ToArray();
-        if (newSettings.Length > 0)
-        {
-            FeedSettingsDatabase.InsertRows(newSettings);
-            foreach (var (url, row) in newSettings) _feedSettingsByUrl[url] = new FeedSettings(url, row, FeedSettingsDatabase);
-        }
+                EditedName: isManualImport ? specifier.Title : null))));
         var knownFeeds = FlattenedFeeds().GroupBy(f => f.Url, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var knownFolders = Folders.GroupBy(f => f.NameForDisplay, StringComparer.Ordinal)
@@ -329,9 +323,9 @@ public sealed partial class Account : IDisplayNameProvider, IOpmlRepresentable, 
         return new Feed(AccountID, settings.FeedID, url, settings) { Name = name };
     }
 
-    public Folder AddFolder(string name)
+    public Folder AddFolder(string name, bool matchExistingName = true)
     {
-        if (ExistingFolderWithName(name) is { } existing) return existing;
+        if (matchExistingName && ExistingFolderWithName(name) is { } existing) return existing;
         _nextFolderID = Math.Max(_nextFolderID, Folders.Select(f => f.FolderID).DefaultIfEmpty(0).Max()) + 1;
         var folder = new Folder(AccountID, name, _nextFolderID);
         Folders.Add(folder);
@@ -478,6 +472,13 @@ public sealed partial class Account : IDisplayNameProvider, IOpmlRepresentable, 
         UnreadCountChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    internal async Task DeleteServerDeletedStatusesAsync(IEnumerable<string> articleIDs, CancellationToken ct)
+    {
+        await StatusMutationGate.WaitAsync(ct);
+        try { await Database.DeleteStatusesAsync(articleIDs); }
+        finally { StatusMutationGate.Release(); }
+    }
+
     private string SettingsPath => Path.Combine(AccountDirectory, "Settings.json");
 
     private sealed record FeedDto(
@@ -526,16 +527,14 @@ public sealed partial class Account : IDisplayNameProvider, IOpmlRepresentable, 
             _feedIDRedirects.Clear();
             if (dto.FeedIDRedirects is { } redirects)
                 foreach (var pair in redirects) _feedIDRedirects.Add(pair.Key, pair.Value);
-            var importedRows = dto.TopLevelFeeds.Concat(dto.Folders.SelectMany(folder => folder.Feeds))
-                .DistinctBy(feed => feed.Url).Where(feed => !_feedSettingsByUrl.ContainsKey(feed.Url))
+            CreateMissingFeedSettings(dto.TopLevelFeeds.Concat(dto.Folders.SelectMany(folder => folder.Feeds))
+                .Where(feed => !_feedSettingsByUrl.ContainsKey(feed.Url))
                 .Select(feed => (feed.Url, Settings: new FeedSettingsDatabase.Row(
                     feed.FeedID, feed.HomePageUrl, feed.IconUrl, feed.FaviconUrl, feed.EditedName, feed.ContentHash,
                     feed.NewArticleNotificationsEnabled, feed.ReaderViewAlwaysEnabled,
                     ConditionalGetInfo: feed.ETag is null && feed.LastModified is null ? null : new(feed.LastModified, feed.ETag),
                     ConditionalGetInfoDate: feed.ConditionalGetInfoDate, ExternalID: feed.ExternalID,
-                    FolderRelationship: feed.FolderRelationship, LastCheckDate: feed.LastCheckDate))).ToList();
-            FeedSettingsDatabase.InsertRows(importedRows);
-            foreach (var (url, row) in importedRows) _feedSettingsByUrl[url] = new FeedSettings(url, row, FeedSettingsDatabase);
+                    FolderRelationship: feed.FolderRelationship, LastCheckDate: feed.LastCheckDate))));
             var feedsByID = new Dictionary<string, Feed>(StringComparer.Ordinal);
             Feed FromDto(FeedDto d)
             {

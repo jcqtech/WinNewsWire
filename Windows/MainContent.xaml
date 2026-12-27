@@ -507,6 +507,11 @@
                             <ListView.Resources>
                                 <Thickness x:Key="ScrollViewerScrollBarMargin">1,1,0,1</Thickness>
                             </ListView.Resources>
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <ItemsStackPanel CacheLength="1" />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
                             <ListView.ContextFlyout>
                                 <MenuFlyout x:Name="ArticleContextMenu" Opening="ArticleContextMenu_Opening" />
                             </ListView.ContextFlyout>

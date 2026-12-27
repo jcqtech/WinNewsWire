@@ -22,6 +22,7 @@ public static class HelpUrl
     public const string GithubRepo    = "https://github.com/jcqtech/WinNewsWire";
     public const string BugTracker    = "https://github.com/jcqtech/WinNewsWire/issues";
     public const string PrivacyPolicy = "https://www.winnewswire.com/privacy/";
+    public const string ThemesGallery = "https://dave-atx.github.io/nnw-theme-marketplace/";
 }
 
 

@@ -398,6 +398,7 @@ public sealed class ScriptingService
         AccountType.OnMyMac => "Locl", AccountType.CloudKit => "Clkt", AccountType.OneDrive => "ODrv", AccountType.Feedly => "Fdly",
         AccountType.Feedbin => "Fdbn", AccountType.NewsBlur => "NBlr", AccountType.FreshRSS => "Frsh",
         AccountType.Inoreader => "Inrd", AccountType.BazQux => "Bzqx", AccountType.TheOldReader => "Tord",
+        AccountType.Miniflux => "Mnfx",
         _ => throw new NotSupportedException("The account type has no scripting representation.")
     };
 }

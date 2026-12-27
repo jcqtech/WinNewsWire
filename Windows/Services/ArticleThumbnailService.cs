@@ -142,7 +142,10 @@ internal sealed class ArticleThumbnailService : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(article);
         if (mode is not (ThumbnailMode.Small or ThumbnailMode.Large)) throw new ArgumentOutOfRangeException(nameof(mode));
         var baseUrl = ArticleBaseUrl(article);
-        return RunOperationAsync(token => FindImageAsync(article, mode, baseUrl, token, resolvedUrl), ct);
+        var feedName = AppRuntime.AppService.Shared.Accounts.Accounts.FirstOrDefault(account => account.AccountID == article.AccountID)
+            ?.FlattenedFeeds().FirstOrDefault(feed => feed.FeedID == article.FeedID)?.NameForDisplay;
+        var activityDetail = ThumbnailDownloader.ActivityDetail(feedName, article.Title);
+        return RunOperationAsync(token => FindImageAsync(article, mode, baseUrl, activityDetail, token, resolvedUrl), ct);
     }
 
     internal Task<string?> ThumbnailUrlAsync(Article article, ThumbnailMode mode, CancellationToken ct = default)
@@ -228,7 +231,7 @@ internal sealed class ArticleThumbnailService : IAsyncDisposable
     }
 
     private async Task<SoftwareBitmapSource?> FindImageAsync(Article article, ThumbnailMode mode,
-        Uri? baseUrl, CancellationToken ct, string? resolvedUrl = null)
+        Uri? baseUrl, string? activityDetail, CancellationToken ct, string? resolvedUrl = null)
     {
         var tried = new HashSet<string>(StringComparer.Ordinal);
         var url = resolvedUrl ?? await ResolveUrlAsync(article, mode, baseUrl, ct).ConfigureAwait(false);
@@ -243,7 +246,7 @@ internal sealed class ArticleThumbnailService : IAsyncDisposable
                 if (_pending.TryGetValue(key, out var existing)) pending = existing;
                 else
                 {
-                    pending = new(() => LoadImageAsync(imageUrl, mode, article.Title, backend.Finder, backend.Downloads, ct));
+                    pending = new(() => LoadImageAsync(imageUrl, mode, activityDetail, backend.Finder, backend.Downloads, ct));
                     _pending.Add(key, pending);
                 }
                 _decodeQueue.Prioritize(DecodeKey(imageUrl, mode));
@@ -290,7 +293,7 @@ internal sealed class ArticleThumbnailService : IAsyncDisposable
 
     private static string DecodeKey(string url, ThumbnailMode mode) => $"{(int)mode}:{url}";
 
-    private async Task<SoftwareBitmapSource?> LoadImageAsync(string url, ThumbnailMode mode, string? title,
+    private async Task<SoftwareBitmapSource?> LoadImageAsync(string url, ThumbnailMode mode, string? activityDetail,
         ArticleThumbnailFinder finder, ThumbnailDownloader downloads, CancellationToken ct)
     {
         var cached = await OnDispatcherAsync(() =>
@@ -306,7 +309,7 @@ internal sealed class ArticleThumbnailService : IAsyncDisposable
             await downloads.ImageWasUsedAsync(url, ct).ConfigureAwait(false);
             return cached;
         }
-        var downloaded = await downloads.SourceAsync(url, ct, title, _networkAllowsDownloads)
+        var downloaded = await downloads.SourceAsync(url, ct, activityDetail, _networkAllowsDownloads)
             .ConfigureAwait(false);
         if (downloaded is null) return null;
         ValueTask<ThumbnailTaskQueue.Lease?> admission;

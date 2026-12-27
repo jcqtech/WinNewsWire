@@ -679,6 +679,23 @@ public sealed partial class MainContent
             };
             items.Add(item);
         }
+        items.Add(new MenuFlyoutSeparator());
+        var folder = new MenuFlyoutItem { Text = AppStrings.Get("OpenThemesFolder") };
+        folder.Click += async (_, _) =>
+        {
+            try { await Helpers.ThemeNavigation.OpenFolderAsync(); }
+            catch (Exception error) when (Helpers.ThemeNavigation.IsNavigationError(error))
+            { ReportToolbarError("ThemeNavigationError", error); }
+        };
+        var gallery = new MenuFlyoutItem { Text = AppStrings.Get("OpenThemesGallery") };
+        gallery.Click += async (_, _) =>
+        {
+            try { await Helpers.ThemeNavigation.OpenGalleryAsync(); }
+            catch (Exception error) when (Helpers.ThemeNavigation.IsNavigationError(error))
+            { ReportToolbarError("ThemeNavigationError", error); }
+        };
+        items.Add(folder);
+        items.Add(gallery);
     }
 
 #if PARITY_PROBE

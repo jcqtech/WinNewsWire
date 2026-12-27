@@ -9,6 +9,10 @@ namespace WinNewsWire;
 
 public sealed partial class MainContent
 {
+#if PARITY_PROBE
+    internal Func<Task>? ProbeBeforeThemeStylesheetResponse;
+#endif
+
     private async Task ServeThemeResourceAsync(CoreWebView2 sender, CoreWebView2WebResourceRequestedEventArgs args,
         Uri url, Windows.Foundation.Deferral deferral, ulong navigation)
     {
@@ -27,6 +31,10 @@ public sealed partial class MainContent
             }
             if (url.AbsolutePath.Equals(ViewModels.MainViewModel.ThemeStylesheetPath, StringComparison.OrdinalIgnoreCase))
             {
+#if PARITY_PROBE
+                if (ProbeBeforeThemeStylesheetResponse is { } before) await before();
+                if (!IsCurrent()) return;
+#endif
                 SetWebResource(sender, args, Encoding.UTF8.GetBytes(style), "text/css; charset=utf-8", allowCrossOrigin: true);
                 return;
             }

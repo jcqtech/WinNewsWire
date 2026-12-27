@@ -2,6 +2,204 @@
 
 ## Current verification
 
+### 2026-11-30 Opus review and performance follow-up
+
+Opus reviewed the new production paths, tests, media/theme changes, native
+harness and synchronization records against `43964754d`. The 42 current
+upstream test functions and all 11 fixture byte comparisons were independently
+checked, then the function map was verified against the new passing results.
+This does not claim another audit of all older historical suites.
+
+The complete serial solution-filter invocation passes **2,615/2,615 cases
+across 17 projects, with no skips or failures**, including **442 Account**
+cases. The existing JavaScript command passes **39/39**. The eight additional
+account cases cover unchanged/large subscription snapshots, metadata-only
+updates and persisted preferences, partial restore failures, preflight failures,
+and cancellation. The parser allocation test passed in this complete run;
+its earlier failure below was not hidden or its threshold changed.
+
+The review corrected linked-stylesheet ordering (hidden frames previously
+acquired blank wrappers), partial category undo, interrupted pre-refresh sends,
+and browser launch waiting behind read-status storage. Native cleanup now
+waits for CSS and is driven by the trusted host when disabled document
+scripting prevents DOM callbacks. The mock Miniflux server serializes state
+access and writes its request log on disposal instead of concurrently rewriting
+one file. The About panel now includes the upstream contributor list.
+
+The original double-click probe changed the selection, allowing automatic
+mark-read to mask a missing handler. Its replacement selects the target first,
+marks it unread, activates another owned window and holds the status gate
+during double-click. Browser launch must happen before the gate is released;
+the same article must then become read. A separate source-removal negative
+control is used rather than assuming that selecting a different row proves
+the explicit handler.
+
+The final upstream integration/restart runner passes **9/9 checks**. Its CSS
+case covers delayed linked styles with scripting enabled and disabled, and a
+failed stylesheet. The first disabled-script extension exposed a real
+callback-completion bug; host-driven completion fixed it rather than changing
+the assertion. The original implementations reproduced four targeted Miniflux
+failures and both native ordering/launch failures. In the isolated
+removed-handler artifact, browser launch succeeds but the subsequent read-state
+assertion times out. That older artifact also retains the separately fixed
+disabled-CSS failure; it is not counted as another mark-read failure. The
+positive handler was restored byte-for-byte before further production work.
+
+Representative before/after measurements from isolated profiles:
+
+| Workload | Before | After |
+|---|---:|---:|
+| Load a 2,000-article timeline, including native layout | 395.37 ms | 192.23 ms |
+| Maximum queued-dispatch delay in that workload | 164.42 ms | 91.35 ms |
+| Maximum realized timeline rows | 37 | 18 |
+| 5,000-feed / 500-category fixture, initial plus unchanged synchronization | 129.52 s | 1.02 s |
+| Unchanged 5,000-feed structure refresh | 3,073.87 ms | 19.08 ms |
+| Calling-thread allocations during that structure refresh | 42.03 MiB | 2.09 MiB |
+
+EventPipe attributed the initial timeline pause to native row construction and
+binding, not the new thumbnail log context. `ItemsStackPanel.CacheLength=1`
+reduces unnecessary off-screen work without changing native scrolling.
+Native row sizing, thumbnails, byline placement, full titles, read fading and
+standard/column scrolling passed focused regressions. Miniflux now uses
+set-based membership changes, skips unchanged structure saves/notifications,
+and reuses batched settings hydration for initial subscriptions. Its measured
+initial 5,000-feed synchronization is 800.05 ms. These backend timings are not
+claimed to measure physical input or network-server latency.
+
+Initial physical-wheel/browser traces covered ten reader variants, with zero
+scroll-presentation updates above 100 ms; cold and warm native-wheel maxima
+were 68.45 and 28.10 ms. Input came from the separate DPI-aware helper, so
+application GC could not pause injection. Measurements are controlled
+before/after samples, not a hardware-independent latency guarantee.
+The final retained build passes the dispatcher gate in its last run, with all
+other scenario dispatch maxima below 39 ms. Its article-ready median is
+243.12 ms; readiness now includes completion of deferred document cleanup.
+The final physical-wheel trace has one cold presentation outlier at
+126.64 ms versus 121.70 ms in the untouched baseline, one update over 100 ms
+in each cold workload. Warm maxima are 28.78 and 28.45 ms respectively.
+This is not a claim that every cold input is below 100 ms.
+
+**The 100 ms dispatcher budget is not consistently met.** A later run with
+one-viewport caching still measured a 117.55 ms initial delay. A predefined
+three-run half-viewport experiment measured 470-524 ms maxima and was rejected;
+`CacheLength=1` remains. A contemporaneous run of the untouched pre-port build
+also reached **536.72 ms**, including the same selection/scrolling stalls.
+An EventPipe sample placed about 404 of a 409 ms pause below WinUI's native
+application-loop boundary, with little managed work and without a matching GC
+pause. This does not identify the exact native callee or establish that the
+port caused it. No rendering preference, GC policy or responsiveness threshold
+was changed to hide these failures. The remaining native-loop stalls are
+unresolved; this review does not claim all UI pauses are eliminated.
+
+The final full native sequence is **47/53 current versus 48/53 pristine**.
+Both builds fail the reader-theme, column-layout, minimum-width, menu-overflow
+and toolbar groups (the toolbar assertion differs). The current full sequence
+additionally failed extracted-reader scroll restoration, ending at 777.33
+instead of the saved 700 pixels. A subsequent isolated `--window-restoration`
+run passes on **both** builds, including shutdown. The sequence-only difference
+remains unresolved and is not waived or relabeled as a proven pre-existing
+failure. Consequently, the successful backend, targeted native and performance
+checks are not a blanket regression-free UI claim.
+
+The small Miniflux client suspend/resume guard is retained as upstream client
+API behavior; no unused app-wide background lifecycle was added to exercise it.
+Normal and diagnostic x64 builds pass with zero warnings. No current-user
+profile, native runtime/graphics-driver setting, or unrelated `EdgeExtension`
+change was modified.
+
+Artifacts for this follow-up are retained in the same session's
+`review-final-tests`, `review-tests`, `review-performance-*`,
+`review-reader-wheel-*`, `review-native-*` and `review-upstream-*` directories.
+The original synchronization evidence and its limits remain below.
+
+### Initial 2026-11-30 upstream synchronization (before review)
+
+Reference: NetNewsWire `43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce`, after the
+previous `7908c801bf7c97fa7cca9ef78cf51b33fb853e6a` watermark.
+
+The [current test-function map](UPSTREAM_TESTS_2026_11.csv) has **42 Current
+rows**, each checked against an actual passing xUnit result, plus 33 historical
+renames/consolidations/retirements. These are the functions in upstream test files
+changed by this update, not a claim to have re-audited every historical suite.
+The 20 Miniflux/account functions and 17 enclosure functions retain the original
+inputs and assertions; the status-deletion function and four remaining Web
+functions are mapped too. All 11 imported Miniflux JSON fixtures are byte-equal
+to the pinned Git blobs and retain the existing `-text` fixture attribute.
+
+Final full-project results total **2,607 passing cases across 17 projects,
+none skipped**, including 434 Account, 566 shared application, 287 Images,
+103 ArticlesDatabase and 20 COM cases. The JavaScript CI command passes **39/39**,
+including the pre-existing `EdgeExtension` working-tree changes, which were
+not edited by this task. Initial verification exposed a new scripting-test
+boundary error and two obsolete failure-only thumbnail-log expectations;
+those were corrected, with the full affected projects rerun.
+A later serial solution run passed 2,606 cases and hit the unchanged parser
+allocation-budget test once (2,104,800 bytes against a 2,101,248-byte ceiling).
+The complete parser project then passed **538/538** unchanged in isolation, as
+it had at the pre-port baseline and earlier full-project run. No allocation
+threshold was relaxed and no parser code was changed. Consequently, 2,607 is
+the verified full-project total, not a claim that every combined invocation
+was failure-free.
+
+The new `Windows\Diagnostics\VerifyUpstreamSync.ps1` runs the real WinUI/WebView2
+application twice. **All eight checks pass**, including process shutdown checks:
+native account picking, invalid-credential rejection, password/token modes,
+automatic setup/reconnect refresh, real HTTP read/star synchronization,
+category/feed rename and move, category deletion without redundant feed deletes,
+undo, OPML, credential-scope changes, and a fresh-process offline restart.
+The reader checks measure actual computed Tiqoe fonts at all five sizes,
+TechCrunch image sizes, linked/underlined enclosure filenames and ebook-reader
+media suppression. Native theme commands preserve selection; actual mouse
+double-click input targeted a different row in the inactive window and removed
+its unread indicator. That original case did not isolate the explicit handler
+from selection-side-effect marking; the review above replaces it.
+Browser/folder launch seams prevent opening unrelated desktop apps.
+
+The early native runs reproduced a real host-ordering problem: the native
+post-processor stripped inline typography after theme initialization. Registering
+the trusted bootstrap first fixed Tiqoe without changing canonical theme files.
+The review above additionally fixes linked-CSS ordering and disabled-script
+callback handling. The new HTTP fixture
+also needed correct empty-body and chunked-body framing; fixture failures were
+not treated as provider failures or waived assertions.
+
+Genuine negative controls ran **31 cases** with the relevant original production
+behavior restored and reproduced exactly **15 failures**: provider registration
+(1), Reddit refresh filtering (4), deleted-status cache eviction (1), thumbnail
+logging (5), and reader media handling (4). The factory and image downloader were
+verified identical to the pre-port Git source. Other controls retained only the
+test-access/transport seams while restoring the pre-change algorithm. All six
+production files were then restored byte-for-byte, and the positive controls
+passed again. The initial pre-port enclosure run independently produced the same
+four media failures.
+
+**The broad native sequence is not all green.** Current and pristine
+`0332ec1529279614cba7637e70d1ae3635c6575f` builds both pass **31/34** in the same
+header/sidebar/toolbar/navigation run. Both fail the settled-reader prerequisite
+for header inspection and the open-menu-resize assertion. Both also fail the
+toolbar scenario, although its failing assertion varies: the current combined
+run timed out waiting for its star overflow item, while the pristine run lost
+its document sentinel. A subsequent isolated toolbar run reproduced the
+**same star-overflow timeout on both current and pristine builds**, with both
+shutdown checks passing. These failures were not disabled or repaired as
+unrelated upstream work. The passing cases include disabled-script processing, native
+scroll inputs, column layout, sidebar mutations/input, read-state retention,
+browser navigation, URL isolation and actual shutdown. This comparison is not a
+blanket guarantee of all UI timing or performance behavior.
+
+Both diagnostic and normal non-probe x64 builds succeed without warnings.
+The normal build was written to an isolated output directory. No real Miniflux
+account, macOS runtime or Store distribution was used to claim verification;
+the Miniflux server is a controlled HTTP implementation, supplemented by the
+original version/fallback fixtures. Source and result artifacts are retained in
+the November 30 session's `files` directory.
+
+Reproduce the native integration run with a new output directory:
+
+```powershell
+.\Windows\Diagnostics\VerifyUpstreamSync.ps1 -ResultsDirectory C:\Temp\WinNewsWire-Upstream -UseInstalledRuntime
+```
+
 ### 2026-11-29 merged-branch release audit (1.3.0.0)
 
 Both active remote feature heads (COM scripting and OneDrive sync) are ancestors

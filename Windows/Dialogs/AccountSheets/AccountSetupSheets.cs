@@ -45,6 +45,17 @@ internal static class AccountSheetHelpers
         return tb;
     }
 
+    public static void AddServiceLink(StackPanel host, string label, string url)
+    {
+        host.Children.Add(new TextBlock
+        {
+            Text = AppShared.AppStrings.Get("CredentialsStoredSecurely"),
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 420
+        });
+        host.Children.Add(new HyperlinkButton { Content = label, NavigateUri = new Uri(url) });
+    }
+
     public static bool IsSetupError(Exception error) => error is IOException or UnauthorizedAccessException
         or CryptographicException or JsonException or HttpRequestException or CredentialsException
         or InvalidOperationException or ArgumentException or OperationCanceledException;
@@ -67,13 +78,14 @@ internal static class AccountSheetHelpers
     }
 
     public static async Task<Account.Account?> CommitAsync(Account.Account? existing, string name,
-        IAccountDelegate accountDelegate, IReadOnlyCollection<Credentials> credentials, TextBlock status)
+        IAccountDelegate accountDelegate, IReadOnlyCollection<Credentials> credentials, TextBlock status, CancellationToken ct = default)
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
             if (existing is null)
                 return AppService.Shared.Accounts.CreateAuthenticatedAccount(accountDelegate.Type, name, accountDelegate, credentials);
-            await existing.ReauthorizeAsync(accountDelegate, credentials);
+            await existing.ReauthorizeAsync(accountDelegate, credentials, ct);
             return existing;
         }
         catch (Exception ex) when (IsSetupError(ex))
@@ -119,6 +131,7 @@ public static class AddFeedbinAccountSheet
         var name = AccountSheetHelpers.LabeledTextBox(stack, "Display Name:", "Feedbin");
         var user = AccountSheetHelpers.LabeledTextBox(stack, "Email:", "you@example.com");
         var pass = AccountSheetHelpers.LabeledPasswordBox(stack, "Password:", "Feedbin password");
+        AccountSheetHelpers.AddServiceLink(stack, "Create a Feedbin account", "https://feedbin.com/signup");
         var status = AccountSheetHelpers.AddStatus(stack);
         AccountSheetHelpers.Prefill(existing, name, user);
 
@@ -155,6 +168,7 @@ public static class AddNewsBlurAccountSheet
         var name = AccountSheetHelpers.LabeledTextBox(stack, "Display Name:", "NewsBlur");
         var user = AccountSheetHelpers.LabeledTextBox(stack, "Username:", "");
         var pass = AccountSheetHelpers.LabeledPasswordBox(stack, "Password:", "");
+        AccountSheetHelpers.AddServiceLink(stack, "Create a NewsBlur account", "https://newsblur.com");
         var status = AccountSheetHelpers.AddStatus(stack);
         AccountSheetHelpers.Prefill(existing, name, user);
 
@@ -251,6 +265,14 @@ public static class AddReaderApiAccountSheet
         TextBox? host = null;
         if (showHost)
             host = AccountSheetHelpers.LabeledTextBox(stack, "Server URL:", "https://yourfreshrss/api/greader.php");
+        AccountSheetHelpers.AddServiceLink(stack, "Find out more", variant switch
+        {
+            ReaderAPI.ReaderAPIVariant.FreshRSS => "https://freshrss.org",
+            ReaderAPI.ReaderAPIVariant.Inoreader => "https://www.inoreader.com",
+            ReaderAPI.ReaderAPIVariant.BazQux => "https://bazqux.com",
+            ReaderAPI.ReaderAPIVariant.TheOldReader => "https://theoldreader.com",
+            _ => throw new ArgumentOutOfRangeException(nameof(variant))
+        });
         var status = AccountSheetHelpers.AddStatus(stack);
         AccountSheetHelpers.Prefill(existing, name, user, host);
 

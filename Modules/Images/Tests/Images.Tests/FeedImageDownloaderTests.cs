@@ -919,13 +919,15 @@ public sealed class FeedImageDownloaderTests
         Assert.Equal(image.Data, await File.ReadAllBytesAsync(image.Path));
         Assert.False(File.Exists(source.Path));
         Assert.Single(fixture.Requests);
-        Assert.Empty(fixture.Activity.CompletedActivities);
+        Assert.Null(Assert.Single(fixture.Activity.CompletedActivities).Error);
         var fullSize = Assert.IsType<DownloadedImage>(await fixture.Thumbnails.FullSizeImageAsync(url));
         Assert.Equal(original, fullSize.Data);
         Assert.Equal(original, await File.ReadAllBytesAsync(fullSize.Path));
         Assert.Equal(image.Data, await File.ReadAllBytesAsync(image.Path));
         Assert.True(Assert.Single(await fixture.ImageDatabase.FetchDownloadedImageUsageByLeastRecentAccessAsync()).IsIcon);
         Assert.Equal(2, fixture.Requests.Count);
+        Assert.Equal(2, fixture.Activity.CompletedActivities.Count);
+        Assert.All(fixture.Activity.CompletedActivities, activity => Assert.Null(activity.Error));
     }
 
     [Fact]
@@ -1131,10 +1133,12 @@ public sealed class FeedImageDownloaderTests
         Assert.Single(fixture.Requests);
         Assert.False(Directory.Exists(Path.Combine(fixture.CacheDirectory, "Thumbnails")));
         Assert.False(Directory.Exists(Path.Combine(fixture.CacheDirectory, "LargeThumbnails")));
-        Assert.Empty(fixture.Activity.CompletedActivities);
+        var loggedDownload = Assert.Single(fixture.Activity.CompletedActivities);
+        Assert.Equal("Article title", loggedDownload.Detail);
+        Assert.Null(loggedDownload.Error);
         fixture.NetworkAllowed = false;
         Assert.Equal(source.Data, (await fixture.Thumbnails.SourceAsync(url))?.Data);
-        Assert.Empty(fixture.Activity.CompletedActivities);
+        Assert.Same(loggedDownload, Assert.Single(fixture.Activity.CompletedActivities));
     }
 
     [Theory]
@@ -1142,7 +1146,7 @@ public sealed class FeedImageDownloaderTests
     [InlineData(404, false)]
     [InlineData(503, false)]
     [InlineData(200, true)]
-    public async Task ThumbnailDownloadsOnlyCreateActivityEntriesWhenTheyFail(int status, bool unreadable)
+    public async Task ThumbnailDownloadsLogTheirLifecycleAndFeedArticleContext(int status, bool unreadable)
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1154,29 +1158,31 @@ public sealed class FeedImageDownloaderTests
         });
         const string url = Home + "thumbnail-activity.bmp";
         fixture.Activity.LogCompletedActivity(ActivityOwner.FeedImageDownloader, ActivityKind.DownloadFeedImage(Home + "existing"));
-        var pending = fixture.Thumbnails.SourceAsync(url, activityDetail: "Article title");
+        var detail = ThumbnailDownloader.ActivityDetail("Feed name", "Article title");
+        var pending = fixture.Thumbnails.SourceAsync(url, activityDetail: detail);
         try
         {
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Empty(fixture.Activity.PendingActivities);
-            Assert.Empty(fixture.Activity.RunningActivities);
+            var running = Assert.Single(fixture.Activity.RunningActivities);
+            Assert.Equal("- Feed name: \u201cArticle title\u201d", running.Detail);
             Assert.Single(fixture.Activity.CompletedActivities);
         }
         finally { release.TrySetResult(); }
         var result = await pending;
-        var failures = fixture.Activity.CompletedActivities.Where(activity => activity.Owner.Equals(ActivityOwner.ThumbnailDownloader)).ToArray();
+        var logged = Assert.Single(fixture.Activity.CompletedActivities, activity => activity.Owner.Equals(ActivityOwner.ThumbnailDownloader));
+        Assert.Equal("- Feed name: \u201cArticle title\u201d", logged.Detail);
+        Assert.NotNull(logged.StartDate);
         if (status == 200 && !unreadable)
         {
             Assert.NotNull(result);
-            Assert.Empty(failures);
-            Assert.Single(fixture.Activity.CompletedActivities);
+            Assert.Null(logged.Error);
+            Assert.Equal(2, fixture.Activity.CompletedActivities.Count);
         }
         else
         {
             Assert.Null(result);
-            var failure = Assert.Single(failures);
-            Assert.Equal("Article title", failure.Detail);
-            Assert.NotNull(failure.Error);
+            Assert.NotNull(logged.Error);
         }
         Assert.Empty(fixture.Activity.PendingActivities);
         Assert.Empty(fixture.Activity.RunningActivities);
@@ -1667,7 +1673,7 @@ public sealed class FeedImageDownloaderTests
         Assert.Equal(iconImage.Data, await fixture.Images.DownloadedImages.DerivedImageDataAsync(url, "64-Png"));
         Assert.True(Assert.Single(await fixture.ImageDatabase.FetchDownloadedImageUsageByLeastRecentAccessAsync()).IsIcon);
         Assert.Single(fixture.Requests);
-        Assert.Empty(fixture.Activity.CompletedActivities);
+        Assert.Null(Assert.Single(fixture.Activity.CompletedActivities).Error);
     }
 
     [Fact]

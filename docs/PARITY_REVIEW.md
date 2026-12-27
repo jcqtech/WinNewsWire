@@ -2,6 +2,21 @@
 
 Review date: 2026-11-14; theme-parity follow-up: 2026-11-15.
 
+This review remains pinned to its historical reference below. The subsequent
+2026-11-30 update through `43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce`, including
+native Miniflux, is recorded in [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) and
+[TEST_AUDIT.md](TEST_AUDIT.md). Its completed inventory is now 686 commits;
+that does not silently close the carry-forward product gaps discussed here.
+
+The November 30 Opus follow-up reviewed the new code, upstream test mappings,
+media/themes, native harness and ledger claims. It corrected stylesheet/read
+ordering, partial Miniflux undo, preflight failure handling and the
+double-click test's selection-side-effect false positive, and measured/fixed
+subscription-reconciliation and initial native-row work. See the current
+[test audit](TEST_AUDIT.md) for the 2,615-case result, negative controls,
+before/after timings and native verification limits. These corrections do not
+reclassify the older product gaps below as completed.
+
 Reference: NetNewsWire `7908c801bf7c97fa7cca9ef78cf51b33fb853e6a`.
 Windows comparison: pre-sync `106603d128a34c17907ba10625e754b88cb8ff0a`
 through the current upstream ports and the audit corrections below.

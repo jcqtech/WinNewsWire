@@ -1,12 +1,39 @@
 # WinNewsWire port status
 
-Current comparison: NetNewsWire `fb086eb7684e9fdb90855c4e033a6beba4325c5e`,
-checked out at `D:\NetNewsWire` on 2026-10-16.
+Current source checkpoint: NetNewsWire `43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce`,
+read from the fetched Git objects at `D:\NetNewsWire` on 2026-11-30. The failed
+Windows checkout itself remains at the prior checkpoint.
 
 **This is a working parity improvement pass, not a completed 1:1 port.**
 The ranked findings and remaining work are in [PARITY.md](PARITY.md).
 The current suite-by-suite inventory is in [TEST_AUDIT.md](TEST_AUDIT.md).
 `PORT_SPEC.md` is a historical specification, not a current completion checklist.
+
+## November 30 upstream update
+
+All 181 newly reachable commits after `7908c801b` have individual applicability
+and port notes in [UPSTREAM_COMMITS.csv](UPSTREAM_COMMITS.csv). The update adds
+native Miniflux synchronization and setup/reconnect, protected credential scopes,
+version fallbacks, paging and status recovery, OPML, subscription/category
+mutations and scripting identity. It also incorporates enclosure/image fixes,
+Tiqoe updates, thumbnail activity context, Reddit refresh retirement, theme
+folder/gallery commands and WebView2 inspection.
+
+The [synchronization record](UPSTREAM_SYNC.md) explains the Windows adapters and
+intentional exclusions. The [test audit](TEST_AUDIT.md) records 42 one-to-one
+current upstream test mappings, 2,615 passing backend/application cases, the
+executed native Miniflux/restart scenarios and the current/pristine broad
+native comparison, including its unresolved sequence-only restoration result. Existing `EdgeExtension`
+working-tree changes and the upstream checkout were left untouched.
+
+The Opus follow-up fixes linked-theme cleanup ordering, partial Miniflux undo,
+preflight failure recovery, redundant structure changes and blocked
+double-click launch. Batched settings and unchanged-snapshot detection reduce
+the 5,000-feed fixture from roughly 130 seconds to one second; bounded native
+timeline caching reduced first-load work in the controlled 2,000-article
+workload. Later measurements still exceeded the dispatcher budget and
+reproduced roughly half-second native-loop stalls in the untouched baseline.
+The test audit records these unresolved limits beside the improvements.
 
 ## Application bugbash (2026-10-29)
 
@@ -64,6 +91,7 @@ Modules\
       Feedly\
       NewsBlur\
       ReaderAPI\
+      Miniflux\
     Tests\
       Account.Tests\
       RemoteAccounts.Tests\

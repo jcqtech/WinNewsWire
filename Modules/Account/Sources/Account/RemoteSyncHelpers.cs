@@ -23,7 +23,8 @@ public static class RemoteSyncHelpers
         Account account,
         Func<SyncStatus.SyncKey, bool, IReadOnlyList<string>, CancellationToken, Task> send,
         CancellationToken ct = default,
-        Func<SyncStatus.SyncKey, bool, int>? batchSize = null)
+        Func<SyncStatus.SyncKey, bool, int>? batchSize = null,
+        bool continueAfterFailure = false)
     {
         var gate = Gates.GetValue(account, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
@@ -51,13 +52,15 @@ public static class RemoteSyncHelpers
                         }
                         catch (Exception ex) when (ex is HttpRequestException or IOException
                             or InvalidOperationException or System.Text.Json.JsonException or FormatException
-                            or Secrets.CredentialsException)
+                            or Secrets.CredentialsException
+                            || continueAfterFailure && (ex is InvalidDataException or TimeoutException
+                                || ex is OperationCanceledException && !ct.IsCancellationRequested))
                         {
                             Trace.TraceError($"Could not sync {group.Key.Key} statuses for {account.AccountID}: {ex}");
                             errors.Add(ex);
                             rateLimited = ex is SyncRateLimitException
                                 or HttpRequestException { StatusCode: System.Net.HttpStatusCode.TooManyRequests };
-                            break;
+                            if (!continueAfterFailure || rateLimited) break;
                         }
                     }
                     if (rateLimited) break;

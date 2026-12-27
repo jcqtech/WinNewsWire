@@ -226,7 +226,7 @@ public sealed partial class MainContent
         if (_shuttingDown) return;
         // Publisher pages have their own browser; they never receive the article reader's host bindings or theme mappings.
         core.Settings.AreDefaultContextMenusEnabled = false;
-        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.AreDevToolsEnabled = true;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         core.NavigationStarting += WebPageNavigationStarting;
         core.SourceChanged += (_, _) =>

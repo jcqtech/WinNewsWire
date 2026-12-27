@@ -120,11 +120,15 @@ public sealed partial class AppService
         await StopAutomationAsync();
         await Speech.StopAsync();
         if (_widgets is not null) await _widgets.StopAsync();
-        Task maintenance;
-        lock (_maintenanceGate) maintenance = _maintenance;
+        Task maintenance, setupRefreshes;
+        lock (_maintenanceGate)
+        {
+            maintenance = _maintenance;
+            setupRefreshes = Task.WhenAll(_accountSetupRefreshes.Values.ToArray());
+        }
         try
         {
-            await Task.WhenAll(_refreshTimer.StopAsync(), _syncTimer.StopAsync(), _notifier.StopAsync(), _startup, maintenance,
+            await Task.WhenAll(_refreshTimer.StopAsync(), _syncTimer.StopAsync(), _notifier.StopAsync(), _startup, maintenance, setupRefreshes,
                 Accounts.DisposeAsync().AsTask(), StopImageDownloadsAsync());
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }

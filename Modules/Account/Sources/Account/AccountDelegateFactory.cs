@@ -21,10 +21,13 @@ public static class AccountDelegateFactory
         {
             AccountType.NewsBlur => CredentialsType.NewsBlurSessionId,
             AccountType.Feedly => CredentialsType.OAuthAccessToken,
+            AccountType.Miniflux => CredentialsType.MinifluxAPIToken,
             AccountType.FreshRSS or AccountType.Inoreader or AccountType.BazQux or AccountType.TheOldReader => CredentialsType.ReaderBasic,
             _ => CredentialsType.Basic,
         };
         var credentials = Retrieve(credentialsType, type, username, server);
+        if (type == AccountType.Miniflux)
+            credentials ??= Retrieve(CredentialsType.MinifluxBasic, type, username, server);
         return type switch
         {
             AccountType.Feedbin => new Feedbin.FeedbinAccountDelegate(credentials),
@@ -35,6 +38,7 @@ public static class AccountDelegateFactory
             AccountType.Inoreader => new ReaderAPIAccountDelegate(ReaderAPIVariant.Inoreader, server, credentials),
             AccountType.BazQux => new ReaderAPIAccountDelegate(ReaderAPIVariant.BazQux, server, credentials),
             AccountType.TheOldReader => new ReaderAPIAccountDelegate(ReaderAPIVariant.TheOldReader, server, credentials),
+            AccountType.Miniflux => new Miniflux.MinifluxAccountDelegate(server, credentials),
             _ => throw new NotSupportedException($"Account type {type} is not supported."),
         };
     }

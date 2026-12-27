@@ -48,7 +48,7 @@ public static class AccountBehaviors
 
         // Reader API family (FreshRSS, Inoreader, BazQux, The Old Reader):
         // root feeds allowed, but a feed lives in a single category.
-        AccountType.FreshRSS => AccountBehavior.DisallowFeedInMultipleFolders
+        AccountType.FreshRSS or AccountType.Miniflux => AccountBehavior.DisallowFeedInMultipleFolders
                               | AccountBehavior.DisallowFeedInRootFolder,
         AccountType.Inoreader or AccountType.BazQux or AccountType.TheOldReader
             => AccountBehavior.DisallowFeedInMultipleFolders,

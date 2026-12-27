@@ -3,11 +3,15 @@
 ## Current review
 
 The current source checkpoint is
-`7908c801bf7c97fa7cca9ef78cf51b33fb853e6a`.
+`43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce`.
 See [PARITY_REVIEW.md](PARITY_REVIEW.md) for the 2026-11-14 comparison, confirmed
 remaining gaps, recovered intentional UX decisions, regression corrections and
 measured performance limits. [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) records the
-completed 505-commit source inventory.
+completed 686-commit source inventory, including the 181-commit November 30
+update. That update adds native Miniflux support and further reader/theme/UI
+ports, with a one-to-one map for the 42 current functions in changed upstream
+test files. [TEST_AUDIT.md](TEST_AUDIT.md) records its executed results and
+pristine-baseline comparison for the three pre-existing native probe failures.
 
 The detailed checklist below is the **historical baseline**. Its older
 "blocked", "compile-only", test-count and reference-version statements must not

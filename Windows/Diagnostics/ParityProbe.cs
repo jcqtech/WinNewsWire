@@ -72,6 +72,12 @@ internal static partial class ParityProbe
                 await CheckAsync("Repeated WebView shutdown after CDP responses", () => CheckWebViewShutdownAsync(window));
                 return;
             }
+            if (Environment.GetCommandLineArgs().Contains("--upstream-sync-restart"))
+            {
+                await CheckAsync("Miniflux account, credentials, subscriptions and statuses survive app restart",
+                    () => CheckMinifluxRestartAsync(window));
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--bugbash-restart"))
             {
                 await CheckAsync("Bugbash restart preserves subscriptions and read/star state", () => CheckBugbashRestartAsync(window));
@@ -134,6 +140,26 @@ internal static partial class ParityProbe
             {
                 await CheckAsync("All bundled themes render through native menus with live CSS, fonts and isolated local assets",
                     () => CheckThemeParityAsync(window, server.Url));
+                return;
+            }
+            if (Environment.GetCommandLineArgs().Contains("--upstream-review"))
+            {
+                await CheckAsync("Reader cleanup waits for linked theme stylesheets",
+                    () => RunUpstreamCheckAsync(window, "stylesheets", () => CheckUpstreamStylesheetOrderingAsync(window, server.Url)));
+                await CheckAsync("Theme navigation and inactive-window double-click commands",
+                    () => RunUpstreamCheckAsync(window, "commands", () => CheckUpstreamCommandsAsync(window, server.Url)));
+                return;
+            }
+            if (Environment.GetCommandLineArgs().Contains("--upstream-sync"))
+            {
+                await CheckAsync("Native Miniflux setup, sync, subscription mutations and authentication changes",
+                    () => RunUpstreamCheckAsync(window, "miniflux", () => CheckMinifluxApplicationAsync(window)));
+                await CheckAsync("Upstream reader media and Tiqoe typography in WebView2",
+                    () => RunUpstreamCheckAsync(window, "reader", () => CheckUpstreamReaderAsync(window, server.Url)));
+                await CheckAsync("Reader cleanup waits for linked theme stylesheets",
+                    () => RunUpstreamCheckAsync(window, "stylesheets", () => CheckUpstreamStylesheetOrderingAsync(window, server.Url)));
+                await CheckAsync("Theme navigation and inactive-window double-click commands",
+                    () => RunUpstreamCheckAsync(window, "commands", () => CheckUpstreamCommandsAsync(window, server.Url)));
                 return;
             }
             if (Environment.GetCommandLineArgs().Contains("--theme-import"))
@@ -764,7 +790,8 @@ internal static partial class ParityProbe
     private static void WriteResults()
     {
         File.WriteAllText(Path.Combine(OutputDirectory, Environment.GetCommandLineArgs().Contains("--bugbash-restart")
-            ? "restart-results.json" : "results.json"), JsonSerializer.Serialize(Results, new JsonSerializerOptions { WriteIndented = true }));
+            || Environment.GetCommandLineArgs().Contains("--upstream-sync-restart") ? "restart-results.json" : "results.json"),
+            JsonSerializer.Serialize(Results, new JsonSerializerOptions { WriteIndented = true }));
         Environment.ExitCode = Results.All(result => result.Passed) ? 0 : 1;
     }
 
@@ -5660,6 +5687,8 @@ internal static partial class ParityProbe
         "A title. Another sentence. And a third one that pushes it onto a second line at most widths."
     ];
 
+    private sealed record FixtureResponse(byte[] Data, string ContentType = "application/json", int StatusCode = 200);
+
     private sealed class FixtureServer : IAsyncDisposable
     {
         private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
@@ -5668,13 +5697,16 @@ internal static partial class ParityProbe
         private readonly List<Task> _requests = [];
         private readonly bool _holdFavicon;
         private readonly bool _holdWebPage;
+        private readonly Func<string, string, IReadOnlyDictionary<string, string>, string, FixtureResponse?>? _respond;
         public string Url { get; }
         public TaskCompletionSource FaviconRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ReleaseFavicon { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource WebPageRequested { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ReleaseWebPage { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public FixtureServer(bool holdFavicon = false, bool holdWebPage = false)
+        public FixtureServer(bool holdFavicon = false, bool holdWebPage = false,
+            Func<string, string, IReadOnlyDictionary<string, string>, string, FixtureResponse?>? respond = null)
         {
+            _respond = respond;
             _holdFavicon = holdFavicon;
             _holdWebPage = holdWebPage;
             _listener.Start();
@@ -5701,11 +5733,29 @@ internal static partial class ParityProbe
                 try
                 {
                     using var stream = client.GetStream();
-                    using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+                    using var reader = new StreamReader(stream, Encoding.Latin1, leaveOpen: true);
                     var request = await reader.ReadLineAsync(_cancellation.Token);
                     if (request is null) return;
-                    while (await reader.ReadLineAsync(_cancellation.Token) is { Length: > 0 }) { }
+                    var requestHeaders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    while (await reader.ReadLineAsync(_cancellation.Token) is { Length: > 0 } header)
+                    {
+                        int separator = header.IndexOf(':');
+                        if (separator > 0) requestHeaders[header[..separator]] = header[(separator + 1)..].Trim();
+                    }
                     var path = request?.Split(' ').ElementAtOrDefault(1);
+                    if (_respond is not null)
+                    {
+                        var requestBody = await ReadRequestBodyAsync(reader, requestHeaders);
+                        if (_respond(request!.Split(' ')[0], path ?? "/", requestHeaders, requestBody) is { } custom)
+                        {
+                            using var response = new System.Net.Http.HttpResponseMessage((HttpStatusCode)custom.StatusCode);
+                            var customHeaders = Encoding.ASCII.GetBytes($"HTTP/1.1 {custom.StatusCode} {response.ReasonPhrase}\r\n"
+                                + $"Content-Type: {custom.ContentType}\r\nContent-Length: {custom.Data.Length}\r\nConnection: close\r\n\r\n");
+                            await stream.WriteAsync(customHeaders, _cancellation.Token);
+                            await stream.WriteAsync(custom.Data, _cancellation.Token);
+                            return;
+                        }
+                    }
                     var icon = path is "/icon.png" or "/favicon.ico";
                     if (path == "/favicon.ico" && _holdFavicon)
                     {
@@ -5761,6 +5811,42 @@ internal static partial class ParityProbe
                 }
             }
         }
+
+        private async Task<string> ReadRequestBodyAsync(StreamReader reader, IReadOnlyDictionary<string, string> headers)
+        {
+            const int maximumLength = 4 * 1024 * 1024;
+            var body = new StringBuilder();
+            async Task ReadBlock(int length)
+            {
+                if (length < 0 || length > maximumLength - body.Length) throw new InvalidDataException("Invalid API fixture request length.");
+                if (length == 0) return;
+                var characters = new char[length];
+                if (await reader.ReadBlockAsync(characters.AsMemory(), _cancellation.Token) != length)
+                    throw new EndOfStreamException("The API fixture request body was truncated.");
+                body.Append(characters);
+            }
+            if (headers.TryGetValue("Transfer-Encoding", out var encoding) && encoding.Equals("chunked", StringComparison.OrdinalIgnoreCase))
+            {
+                while (true)
+                {
+                    var line = await reader.ReadLineAsync(_cancellation.Token)
+                        ?? throw new EndOfStreamException("The API fixture chunk header was truncated.");
+                    int length = int.Parse(line.Split(';')[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                    if (length == 0)
+                    {
+                        while (await reader.ReadLineAsync(_cancellation.Token) is { Length: > 0 }) { }
+                        break;
+                    }
+                    await ReadBlock(length);
+                    if (await reader.ReadLineAsync(_cancellation.Token) != "")
+                        throw new InvalidDataException("The API fixture chunk terminator is invalid.");
+                }
+            }
+            else if (headers.TryGetValue("Content-Length", out var lengthText))
+                await ReadBlock(int.Parse(lengthText, CultureInfo.InvariantCulture));
+            return Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(body.ToString()));
+        }
+
         private string ReadingFeed()
         {
             var body = "<div id='readable-feed-body'>" + string.Concat(Enumerable.Repeat(

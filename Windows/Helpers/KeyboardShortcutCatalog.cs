@@ -61,6 +61,7 @@ public static class KeyboardShortcutCatalog
             new("Ctrl+7", "Show Current Activity"),
             new("Ctrl+8", "Show Activity Log"),
             new("F11", "Toggle full screen"),
+            new("F12", AppShared.AppStrings.Get("WebInspector")),
             new("Ctrl+W", "Close window"),
             new("Ctrl+Q", "Quit WinNewsWire"),
             new("Alt", "Reveal menu bar mnemonics"),

@@ -180,11 +180,10 @@ internal sealed class ImageResourceDownloader : IAsyncDisposable
                 return new(null, IsTransient: true);
             if (IsWaitingToRetry(url)) return new(null, IsTransient: true);
         }
-        int? activity = request.Owner.Equals(ActivityOwner.ThumbnailDownloader)
-            ? null : _log.CreateActivity(request.Owner, request.Kind, request.Detail);
-        if (activity is { } startedActivity) _log.DidStart(startedActivity);
+        int activity = _log.CreateActivity(request.Owner, request.Kind, request.Detail);
+        _log.DidStart(activity);
         void LogFailure(Exception error)
-            => _log.DidFail(activity ?? _log.CreateActivity(request.Owner, request.Kind, request.Detail), error);
+            => _log.DidFail(activity, error);
         DownloadResult response;
         try
         {
@@ -265,8 +264,7 @@ internal sealed class ImageResourceDownloader : IAsyncDisposable
             LogFailure(error);
             throw;
         }
-        if (activity is { } completedActivity)
-            _log.DidComplete(completedActivity, ActivityLogger.DataSizeMessage(bytes.LongLength), returnedFromCache: response.ReturnedFromCache);
+        _log.DidComplete(activity, ActivityLogger.DataSizeMessage(bytes.LongLength), returnedFromCache: response.ReturnedFromCache);
         ClearRetryDelay(url);
         return Cache(new(url, path, processed));
     }

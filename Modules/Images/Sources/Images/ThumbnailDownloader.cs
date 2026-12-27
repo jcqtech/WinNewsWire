@@ -7,6 +7,12 @@ namespace WinNewsWire.Images;
 
 public sealed class ThumbnailDownloader : IAsyncDisposable
 {
+    public static string? ActivityDetail(string? feedName, string? articleTitle)
+    {
+        var parts = new[] { feedName, articleTitle is null ? null : "\u201c" + articleTitle + "\u201d" }.OfType<string>().ToArray();
+        return parts.Length == 0 ? null : "- " + string.Join(": ", parts);
+    }
+
     private readonly ImageDatabase _database;
     private readonly Func<bool> _networkAllowsDownloads;
     private readonly DownloadedImageCache _downloadedImages;

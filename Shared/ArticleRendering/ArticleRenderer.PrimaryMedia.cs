@@ -5,7 +5,7 @@ namespace WinNewsWire.AppShared.ArticleRendering;
 
 public static partial class ArticleRenderer
 {
-    private static (string Html, HashSet<string> Urls)? PrimaryMedia(string? imageUrl, string? thumbnailUrl,
+    internal static (string Html, HashSet<string> Urls)? PrimaryMedia(string? imageUrl, string? thumbnailUrl,
         IReadOnlyList<Attachment> attachments, string? articleTitle, string body, IReadOnlySet<string> bodyImageIdentities,
         string baseUrl, bool includesImage)
     {
@@ -38,13 +38,13 @@ public static partial class ArticleRenderer
 
     private static string PrimaryMediaHtml(string html) => "<div class=\"nnw-primary-media\">" + html + "</div>";
 
-    private static Attachment? PrimaryImage(string? imageUrl, string? thumbnailUrl, IReadOnlyList<Attachment> attachments,
+    internal static Attachment? PrimaryImage(string? imageUrl, string? thumbnailUrl, IReadOnlyList<Attachment> attachments,
         string body, IReadOnlySet<string> bodyImageIdentities, string baseUrl)
     {
         var image = !string.IsNullOrEmpty(imageUrl)
             ? attachments.FirstOrDefault(attachment => attachment.URL == imageUrl) ?? ImageAttachment(imageUrl)
             : attachments.FirstOrDefault(attachment => attachment.DisplayMedium == Attachment.AttachmentMedium.Image)
-                ?? ImageAttachment(thumbnailUrl);
+                ?? (ArticleRenderingSpecialCases.IsBloggerThumbnail(thumbnailUrl) ? null : ImageAttachment(thumbnailUrl));
         return image is not null && MediaUrl(image.URL, baseUrl) is not null
             && !BodyContainsMedia(body, image.URL, bodyImageIdentities, baseUrl) ? image : null;
     }
@@ -52,7 +52,7 @@ public static partial class ArticleRenderer
     private static Attachment? ImageAttachment(string? url)
         => Attachment.Create(null, url, null, null, null, null, medium: Attachment.AttachmentMedium.Image);
 
-    private static string PrimaryImageHtml(Attachment image, string? articleTitle, string baseUrl)
+    internal static string PrimaryImageHtml(Attachment image, string? articleTitle, string baseUrl)
     {
         var attributes = "src=\"" + Html(MediaUrl(image.URL, baseUrl)) + "\"";
         var caption = "";
@@ -70,7 +70,7 @@ public static partial class ArticleRenderer
     private static string CollapsingWhitespace(string? value)
         => string.Join(" ", value?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? []);
 
-    private static bool IsShortUntitledPost(string? title, string body)
+    internal static bool IsShortUntitledPost(string? title, string body)
     {
         if (!string.IsNullOrEmpty(title)) return false;
         var characters = StringInfo.GetTextElementEnumerator(body);

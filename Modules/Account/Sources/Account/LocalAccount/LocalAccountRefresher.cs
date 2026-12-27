@@ -39,10 +39,10 @@ internal sealed class LocalAccountRefresher : IDownloadSessionDelegate, ILocalAc
     private static readonly string[] BadHosts =
         ["twitter.com", "www.twitter.com", "x.com", "www.x.com"];
 
-    public LocalAccountRefresher(Account account)
+    public LocalAccountRefresher(Account account, HttpClient? httpClient = null)
     {
         _account = account;
-        _downloadSession = new(this);
+        _downloadSession = new(this, httpClient);
         _downloadSession.ProgressChanged += (_, progress) => _progress?.Report(progress);
     }
 
@@ -264,8 +264,14 @@ internal sealed class LocalAccountRefresher : IDownloadSessionDelegate, ILocalAc
 
     // ── Feed-skip rules (port of NNW private helpers) ──
 
-    private static bool FeedShouldBeSkipped(Feed feed, DateTime specialCaseCutoffDate)
+    private bool FeedShouldBeSkipped(Feed feed, DateTime specialCaseCutoffDate)
     {
+        if (SpecialCases.UrlStringMatchesDomain(feed.Url, [SpecialCases.RedditHostName]))
+        {
+            var activity = ActivityLogger.Shared.CreateActivity(_account.ActivityOwner, ActivityKind.RefreshFeedContent(feed.Url), feed.NameForDisplay);
+            ActivityLogger.Shared.DidComplete(activity, "Skipped \u2014 Reddit feed \u2014 Reddit no longer offers RSS feeds", durationIsSignificant: false);
+            return true;
+        }
         return FeedShouldBeSkippedForCacheControlReasons(feed)
             || FeedIsDisallowed(feed)
             || FeedShouldBeSkippedForTimingReasons(feed, specialCaseCutoffDate);

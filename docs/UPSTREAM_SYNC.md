@@ -8,9 +8,9 @@ For the user-facing changes since the November 11 Store package, see
 [Changes since Store 1.2.0.0](CHANGES_SINCE_STORE_1.2.md) and its complete
 Windows commit catalog.
 
-Synchronized source tip: `7908c801bf7c97fa7cca9ef78cf51b33fb853e6a` (2026-11-12).
-All 505 inventoried descendant commits have been processed, with corresponding
-Windows commits or explicit coverage/exclusion reasons.
+Synchronized source tip: `43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce` (2026-11-29).
+The inventory now contains **686 processed commits**: the previous 505 plus
+181 newly reachable commits reviewed on 2026-11-30.
 
 The commit inventory in [UPSTREAM_COMMITS.csv](UPSTREAM_COMMITS.csv) records
 individual source commits, changed paths, disposition, and corresponding Windows
@@ -19,11 +19,13 @@ commits (semicolon-separated when a Windows adaptation needs a follow-up).
 platform-specific skip. A pending row with Windows commits is a partial port:
 its notes identify the missing integration. Source commit IDs are also recorded in the
 `NetNewsWire-Commit` trailer of each Windows port commit.
+The newest 181 rows describe changes in the **working tree**; their
+`WindowsCommit` cells are intentionally empty, not invented commit IDs.
 
 ## Incorporation checkpoint
 
 The **fully incorporated watermark is now
-`7908c801bf7c97fa7cca9ef78cf51b33fb853e6a`**.
+`43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce`**.
 Every inventoried ancestor between the original baseline and this watermark is
 ported, covered, or explicitly skipped; there are no unresolved inventory entries.
 This is a source-processing checkpoint, not a claim of complete application
@@ -31,7 +33,77 @@ parity. The subsequent [parity and regression review](PARITY_REVIEW.md) identifi
 remaining product gaps, verified user exceptions, audit corrections and
 performance/verification limits.
 
-The latest individually ported change by source-history order is
+### 2026-11-30 update
+
+The exact reviewed range is
+`7908c801bf7c97fa7cca9ef78cf51b33fb853e6a..43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce`.
+All **181** commits have individual applicability and implementation notes:
+**74 Ported, 58 Covered, 49 Skipped**. This includes 17 merged-branch commits
+that an ancestry-path-only listing would omit, notably the original Miniflux
+implementation and Tiqoe work. Clean merges and combined conflict resolutions
+were reviewed separately, without applying their constituent changes twice.
+
+The failed NetNewsWire checkout was not repaired or overwritten. Its working
+`HEAD` remains the previous watermark, with the pre-existing staged deletions.
+Patches, final source and fixtures came from the fetched Git objects, avoiding
+the Windows-invalid App Store screenshot names.
+
+| Area | Windows translation |
+|---|---|
+| Miniflux | Native provider, not a Google Reader compatibility alias. Password and API-token sign-in, endpoint normalization, duplicate detection, version validation, setup/reconnect, immediate owned refresh, categories, subscriptions, OPML, article/status synchronization and `Mnfx` scripting identity. |
+| Compatibility and recovery | Minimum server 2.0.49; native ID/batch-star endpoints from 2.3.2, with keyset paging and conditional bookmark toggles on older/unknown versions. Modern ID scans retry changing totals. Pending local changes win; recoverable HTTP failures, timeouts and malformed pending IDs do not block article downloads. Explicit cancellation still stops refresh. |
+| Persistence | Host/port/path-scoped DPAPI credentials, atomic auth-mode replacement, old-scope cleanup, separate article/reconciliation checkpoints, five-minute clock skew, three-month initial/import history, and newest-first backfill capped at 250 entries in 50-entry chunks. Confirmed 404s delete status rows and cached identities. |
+| Reader/media | Linked audio filenames; publisher-scoped Brett Terpstra, Blogger and Substack duplicate-image handling. The changed enclosure suite retains all 17 upstream functions and their original examples. |
+| Themes | Tiqoe media layout, typography, TechCrunch and ebook-reader fixes; caption-link styling in Default, Gray, Plum and Verdana Revival. Changed bundles match the fetched source apart from whitespace normalization. |
+| Windows integration | Theme-folder/gallery commands, accurate credential-storage wording and native service links, the upstream contributor credit list, WebView2 inspection through F12, and explicit marking of a double-clicked article as read without delaying browser launch for storage. Existing single-footer/chrome/input exceptions remain. |
+| Refresh/diagnostics | Reddit feeds are retained but skipped by local/OneDrive refresh with an activity reason. Thumbnail downloads log their full lifecycle and capture feed/title context before worker processing. |
+
+Native execution found an integration issue that source-only theme copying
+would miss: Windows' late reader cleanup removed the new theme's inline font
+sizes. The trusted reader bootstrap registers before theme `DOMContentLoaded`
+handlers. Unlike upstream's inline CSS, Windows themes can use linked
+stylesheets: cleanup now waits for them before inspecting computed styles.
+The trusted host also completes deferred cleanup when disabled document
+scripting suppresses DOM callbacks. Processing remains restricted to the
+reader's top-level document; canonical theme assets are unchanged.
+
+The Opus review additionally corrected partial category undo: category-creation
+errors still propagate, but individual feed failures are logged as failed
+restore activities without invalidating the already restored category. Structure
+refresh uses category dictionaries and per-folder set differences, leaves
+unchanged snapshots alone, and batches new/deleted feed settings rather than
+issuing a synchronous SQLite commit per property. The existing OPML/reopen
+settings-hydration mechanism is shared rather than duplicated.
+
+The [test-function ledger](UPSTREAM_TESTS_2026_11.csv) maps **all 42 current
+functions in changed upstream test files** one-to-one: 20 Account/Miniflux,
+17 enclosure, one status-deletion and four retained Web tests. It separately
+records 33 historical renamed/consolidated/retired functions. All 11 Miniflux
+JSON fixtures match the upstream blob bytes; retired helper tests are not
+counted as missing current tests. Windows-only reliability cases are additional,
+not substitutes for upstream assertions.
+
+The actual WinUI app was exercised with isolated profiles and a controlled
+HTTP Miniflux server, including both auth modes, invalid credentials, automatic
+refresh, read/star round trips, category/feed mutations, delete/undo, OPML and
+credential changes. A fresh app process recovered its protected token,
+subscriptions and statuses and rendered the cached article without the server.
+Native checks also verified all five Tiqoe text sizes, caption links, gallery
+commands and an already-selected, explicitly unread row double-clicked from an
+inactive window. The status-storage gate is held during browser launch so that
+selection side effects and a fast database cannot mask the implementation.
+Detailed results and the
+pre-existing broad-probe failures are recorded in [TEST_AUDIT.md](TEST_AUDIT.md).
+
+CloudKit remains the previously approved Windows exclusion. The CloudKit
+availability change does not remove the separate OneDrive folder requirement.
+Apple release versions/appcasts/screenshots do not change the Windows package
+version, and iOS-only navigation/hinge/glass-sheet fixes do not replace the
+existing desktop controls.
+
+### Previous checkpoint
+
+At the previous checkpoint, the latest individually committed source change was
 `7908c801bf7c97fa7cca9ef78cf51b33fb853e6a`, ported in Windows commit `2c18f30`:
 connected metered networks allow thumbnails while background icon revalidation
 remains constrained. Other completed ports include magnet
@@ -1071,16 +1143,19 @@ a later individually ported fix is not a new whole-repository baseline.
 To inventory a future update from the last fully incorporated watermark:
 
 ```powershell
-$baseline = '7908c801bf7c97fa7cca9ef78cf51b33fb853e6a'
-git -C D:\NetNewsWire log --ancestry-path --reverse --topo-order --format='%H %s' "$baseline..HEAD"
-git -C D:\NetNewsWire diff $baseline HEAD
+$baseline = '43964754dcabd6b5eeaae9ea68ab20bd6bb2c8ce'
+$tip = git -C D:\NetNewsWire rev-parse origin/main
+git -C D:\NetNewsWire log --reverse --topo-order --format='%H %s' "$baseline..$tip"
+git -C D:\NetNewsWire diff $baseline $tip
 ```
 
-Use the ancestry-path filter: the original synchronization range contained a
-merge of old historical ancestry. From the original `fb086eb...` baseline,
-plain `BASELINE..HEAD` listed 11,565 commits, whereas the descendant range
-contained 505 commits (480 on the first-parent mainline). Do not re-port
-unrelated historical commits merely because they became reachable in that merge.
+Compare the full newly reachable range with `--ancestry-path`, rather than
+unconditionally filtering out topic branches. The original `fb086eb...` range
+contained a merge of old historical ancestry: 11,565 reachable commits versus
+505 descendants. In contrast, the November 30 range had 181 relevant newly
+reachable commits but only 164 descendants. Inspect the branch/merge relationship
+before excluding history, and review combined merge diffs for unique resolutions.
+Use the fetched tip explicitly when an invalid-path error leaves `HEAD` stale.
 
 The historical audit in `TEST_AUDIT.md` remains pinned to its original baseline;
 this file and the inventory track subsequent synchronization separately.

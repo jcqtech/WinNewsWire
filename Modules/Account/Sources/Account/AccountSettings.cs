@@ -39,6 +39,7 @@ public sealed class AccountSettings
         set { if (Trimmed(value) is { } text) Set("username", text); }
     }
     public DateTime? LastArticleFetchStartTime { get => Get<DateTime?>("lastArticleFetchStartTime"); set => Set("lastArticleFetchStartTime", value); }
+    public string? DetectedServerVersion { get => Get<string?>("detectedServerVersion"); set => Set("detectedServerVersion", value); }
     public DateTime? LastRefreshCompletedDate { get => Get<DateTime?>("lastRefreshCompletedDate"); set => Set("lastRefreshCompletedDate", value); }
     public string? ExternalID { get => Get<string?>("externalID"); set => Set("externalID", value); }
     internal bool HasOneDriveUnreadContentPreference => _defaults.ContainsKey(Key("oneDriveSyncUnreadContent"));

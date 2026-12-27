@@ -8,7 +8,7 @@ public static class AccountCredentials
     [SupportedOSPlatform("windows")]
     public static void StoreCredentials(this Account account, Credentials credentials)
     {
-        CredentialsManager.Store(credentials, ServerFor(account.Type, account.Server));
+        CredentialsManager.StoreMany([credentials], ServerFor(account.Type, account.Server), replaceExisting: account.Type == AccountType.Miniflux);
         account.Delegate.CredentialsChanged(credentials);
         account.CredentialUsername = credentials.Username;
         AccountManager.WriteMeta(account);
@@ -27,14 +27,16 @@ public static class AccountCredentials
     }
 
     internal static string ServerFor(AccountType type, string? endpoint)
-        => type == AccountType.FreshRSS && !string.IsNullOrEmpty(endpoint) ? "FreshRSS:" + endpoint.TrimEnd('/') : type.ToString();
+        => type == AccountType.Miniflux && Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
+            ? "Miniflux:" + Miniflux.Miniflux.CredentialServer(uri)
+            : type == AccountType.FreshRSS && !string.IsNullOrEmpty(endpoint) ? "FreshRSS:" + endpoint.TrimEnd('/') : type.ToString();
 
     [SupportedOSPlatform("windows")]
     internal static Credentials? Retrieve(CredentialsType credentialsType, AccountType accountType, string? endpoint, string username)
     {
         var server = ServerFor(accountType, endpoint);
         var value = CredentialsManager.Retrieve(credentialsType, server, username);
-        if (value is null && server != accountType.ToString() && !CredentialsManager.ContainsScope(server, username))
+        if (value is null && accountType != AccountType.Miniflux && server != accountType.ToString() && !CredentialsManager.ContainsScope(server, username))
             value = CredentialsManager.Retrieve(credentialsType, accountType.ToString(), username);
         return value;
     }

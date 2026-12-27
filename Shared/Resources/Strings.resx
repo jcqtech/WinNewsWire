@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <data name="OpenThemesFolder" xml:space="preserve"><value>Open Themes Folder</value></data>
+  <data name="OpenThemesGallery" xml:space="preserve"><value>Open Themes Gallery</value></data>
+  <data name="ThemeFolderOpenFailed" xml:space="preserve"><value>Windows could not open the themes folder.</value></data>
+  <data name="ThemeGalleryOpenFailed" xml:space="preserve"><value>Windows could not open the themes gallery.</value></data>
+  <data name="ThemeNavigationError" xml:space="preserve"><value>Could not open the theme destination: {0}</value></data>
+  <data name="WebInspector" xml:space="preserve"><value>Open Web Inspector</value></data>
+  <data name="NotifyAboutNewArticles" xml:space="preserve"><value>Notify About New Articles</value></data>
+  <data name="AccountSetupRefreshError" xml:space="preserve"><value>{0} was connected, but could not refresh: {1}</value></data>
+  <data name="CredentialsStoredSecurely" xml:space="preserve"><value>Your sign-in credentials are stored securely on this PC.</value></data>
   <data name="StatusBar" xml:space="preserve"><value>Status Bar</value></data>
   <data name="ThemeImportTitle" xml:space="preserve"><value>Install theme "{0}" by {1}?</value></data>
   <data name="ThemeVersion" xml:space="preserve"><value>Version: {0}</value></data>

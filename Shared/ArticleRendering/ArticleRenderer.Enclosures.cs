@@ -9,7 +9,7 @@ public static partial class ArticleRenderer
 {
     private static readonly Regex WordPressImageSize = new(@"-\d+x\d+(?=\.[A-Za-z0-9]+$)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    private static string EnclosuresHtml(IEnumerable<Attachment>? attachments, string body, IReadOnlySet<string> bodyImageIdentities,
+    internal static string EnclosuresHtml(IEnumerable<Attachment>? attachments, string body, IReadOnlySet<string> bodyImageIdentities,
         string? posterUrl, string baseUrl)
     {
         var enclosures = new List<string>();
@@ -32,12 +32,12 @@ public static partial class ArticleRenderer
                 + " allowfullscreen></iframe></div>";
         var medium = attachment.DisplayMedium;
         string media;
-        string? caption = attachment.Title;
+        string? caption = Html(attachment.Title);
         switch (medium)
         {
             case Attachment.AttachmentMedium.Audio:
                 media = "<audio controls preload=\"none\" src=\"" + src + "\"></audio>";
-                caption = AudioCaption(attachment, url);
+                caption = AudioCaptionHtml(attachment, url);
                 break;
             case Attachment.AttachmentMedium.Video:
                 var poster = MediaUrl(posterUrl, baseUrl) is { } image ? " poster=\"" + Html(image) + "\"" : "";
@@ -50,7 +50,7 @@ public static partial class ArticleRenderer
                 return null;
         }
         return "<div class=\"nnw-enclosure nnw-enclosure-" + medium.Value.ToString().ToLowerInvariant() + "\">" + media
-            + (string.IsNullOrEmpty(caption) ? "" : "<div class=\"nnw-enclosure-caption\">" + Html(caption) + "</div>") + "</div>";
+            + (string.IsNullOrEmpty(caption) ? "" : "<div class=\"nnw-enclosure-caption\">" + caption + "</div>") + "</div>";
     }
 
     private static string? MediaUrl(string? value, string baseUrl)
@@ -66,7 +66,7 @@ public static partial class ArticleRenderer
         => attachment.Width is > 0 && attachment.Height is > 0
             ? $" width=\"{attachment.Width.Value.ToString(CultureInfo.InvariantCulture)}\" height=\"{attachment.Height.Value.ToString(CultureInfo.InvariantCulture)}\"" : "";
 
-    private static HashSet<string> BodyImageIdentities(string body, string baseUrl)
+    internal static HashSet<string> BodyImageIdentities(string body, string baseUrl)
         => HtmlImageParser.SignificantImageUrlStrings(body,
             Uri.TryCreate(baseUrl, UriKind.Absolute, out var url) ? url : null, int.MaxValue)
             .Select(ImageIdentity).OfType<string>().ToHashSet(StringComparer.Ordinal);
@@ -76,6 +76,7 @@ public static partial class ArticleRenderer
         var resolved = MediaUrl(url, baseUrl);
         return BodyContainsUrl(body, url) || BodyContainsUrl(body, resolved)
             || ArticleRenderingSpecialCases.BodyEmbedsYouTubeVideo(resolved ?? url, body)
+            || ArticleRenderingSpecialCases.BodyHasSubstackTopImage(resolved ?? url, body)
             || (ImageIdentity(resolved) is { } identity && imageIdentities.Contains(identity));
     }
 
@@ -84,19 +85,25 @@ public static partial class ArticleRenderer
         if (!Uri.TryCreate(value, UriKind.Absolute, out var url)) return null;
         var components = Uri.UnescapeDataString(url.AbsolutePath).Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (components.Length == 0) return null;
+        var fileName = ArticleRenderingSpecialCases.RemovingEngadgetImagePrefix(components[^1], url.AbsoluteUri);
         components[^1] = WordPressImageSize.Replace(
-            ArticleRenderingSpecialCases.RemovingEngadgetImagePrefix(components[^1], url.AbsoluteUri), "");
+            ArticleRenderingSpecialCases.RemovingBrettTerpstraImageSuffixes(fileName, url.AbsoluteUri), "");
         return string.Join("/", components.TakeLast(2)).ToLowerInvariant();
     }
 
     private static bool BodyContainsUrl(string body, string? url)
         => !string.IsNullOrEmpty(url) && (body.Contains(url, StringComparison.Ordinal) || body.Contains(Html(url), StringComparison.Ordinal));
 
-    private static string AudioCaption(Attachment attachment, string url)
+    private static string AudioCaptionHtml(Attachment attachment, string url)
     {
         var parts = new List<string>();
-        var title = string.IsNullOrEmpty(attachment.Title) ? Uri.UnescapeDataString(new Uri(url).Segments.Last()) : attachment.Title;
-        if (!string.IsNullOrEmpty(title) && title != "/") parts.Add(title);
+        if (!string.IsNullOrEmpty(attachment.Title)) parts.Add(Html(attachment.Title));
+        else
+        {
+            var fileName = Uri.UnescapeDataString(new Uri(url).Segments.Last());
+            if (fileName.Length > 0 && fileName != "/")
+                parts.Add("<a href=\"" + Html(url) + "\">" + Html(fileName) + "</a>");
+        }
         if (attachment.DurationInSeconds is >= 0 and { } duration)
             parts.Add(duration >= 3600 ? $"{duration / 3600}:{duration % 3600 / 60:00}:{duration % 60:00}" : $"{duration / 60}:{duration % 60:00}");
         if (attachment.SizeInBytes is >= 0 and { } bytes)

@@ -38,14 +38,6 @@ public sealed class Feed : IDisplayNameProvider, IOpmlRepresentable
     /// <c>Feed.readerViewAlwaysEnabled</c> in NetNewsWire.</summary>
     public bool ReaderViewAlwaysEnabled { get => Settings.ReaderViewAlwaysEnabled; set => Settings.ReaderViewAlwaysEnabled = value; }
 
-    /// <summary>Localized label for the per-feed notification toggle in the sidebar
-    /// context menu. Matches NetNewsWire's <c>notificationDisplayName</c> heuristic
-    /// (Reddit feeds say "posts", everything else says "articles").</summary>
-    public string NotificationDisplayName =>
-        !string.IsNullOrEmpty(Url) && Url.Contains("www.reddit.com", StringComparison.OrdinalIgnoreCase)
-            ? "Show notifications for new posts"
-            : "Show notifications for new articles";
-
     public Feed(string accountID, string feedID, string url, FeedSettings? settings = null)
     {
         AccountID = accountID; FeedID = feedID; Url = url;

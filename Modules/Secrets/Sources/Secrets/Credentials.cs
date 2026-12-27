@@ -11,6 +11,8 @@ public enum CredentialsType
     OAuthAccessToken,
     OAuthAccessTokenSecret,
     OAuthRefreshToken,
+    MinifluxBasic,
+    MinifluxAPIToken,
 }
 
 /// <summary>Port of <c>Credentials</c>.</summary>

@@ -5,6 +5,26 @@ namespace WinNewsWire.Account;
 
 public sealed partial class Account
 {
+    internal void CreateMissingFeedSettings(IEnumerable<(string Url, FeedSettingsDatabase.Row Settings)> rows)
+    {
+        var missing = rows.DistinctBy(row => row.Url, StringComparer.Ordinal)
+            .Where(row => !_feedSettingsByUrl.ContainsKey(row.Url)).ToArray();
+        if (missing.Length == 0) return;
+        FeedSettingsDatabase.InsertRows(missing);
+        foreach (var (url, row) in missing)
+            _feedSettingsByUrl[url] = new FeedSettings(url, row, FeedSettingsDatabase);
+    }
+
+    internal void ClearFeedSettings(Feed feed) => ClearFeedSettings([feed]);
+
+    internal void ClearFeedSettings(IEnumerable<Feed> feeds)
+    {
+        var urls = feeds.Select(feed => feed.Url).Distinct(StringComparer.Ordinal).ToArray();
+        if (urls.Length == 0) return;
+        FeedSettingsDatabase.DeleteSettings(urls);
+        foreach (var url in urls) _feedSettingsByUrl.Remove(url);
+    }
+
     internal static void UpdateFeedMetadata(Feed feed, ParsedFeed parsed)
     {
         if (!string.IsNullOrEmpty(parsed.Title)) feed.Name = parsed.Title;

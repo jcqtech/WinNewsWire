@@ -148,13 +148,18 @@ internal static partial class ParityProbe
     }
 
     private static async Task ClickElementAsync(FrameworkElement element, Func<bool> completed, string description,
-        double horizontalFraction = 0.5)
+        double horizontalFraction = 0.5, int clickCount = 1, bool activateWindow = true)
     {
         var window = App.WindowForXamlRoot(element.XamlRoot) ?? throw new InvalidOperationException("The element's window is unavailable.");
         var handle = WindowNative.GetWindowHandle(window);
-        window.Activate();
-        SetForegroundWindow(handle);
-        await WaitFor(() => Task.FromResult(GetForegroundWindow() == handle), "Owned pointer input");
+        if (activateWindow)
+        {
+            window.Activate();
+            SetForegroundWindow(handle);
+            await WaitFor(() => Task.FromResult(GetForegroundWindow() == handle), "Owned pointer input");
+        }
+        var foreground = GetForegroundWindow();
+        Require(App.MainWindows.Any(owned => WindowNative.GetWindowHandle(owned) == foreground), "Pointer input requires an owned foreground window.");
         var position = element.TransformToVisual((UIElement)window.Content)
             .TransformPoint(new(element.ActualWidth * horizontalFraction, element.ActualHeight / 2));
         var origin = new CapturePoint();
@@ -166,14 +171,15 @@ internal static partial class ParityProbe
         await Task.Delay(100);
         try
         {
-            Require(GetForegroundWindow() == handle && GetAncestor(WindowFromPoint(point), 2) == handle
+            Require(GetForegroundWindow() == foreground && GetAncestor(WindowFromPoint(point), 2) == handle
                 && GetCursorPos(out var current) && current.X == point.X && current.Y == point.Y,
                 $"The private control lost input ownership: point={point.X},{point.Y}, expected={handle}, actual={GetAncestor(WindowFromPoint(point), 2)}.");
             var down = new ScrollInput { Mouse = new() { Flags = 0x0002 } };
             var up = new ScrollInput { Mouse = new() { Flags = 0x0004 } };
-            uint sent = SendInput(2, [down, up], Marshal.SizeOf<ScrollInput>());
-            if (sent == 1) Require(SendInput(1, [up], Marshal.SizeOf<ScrollInput>()) == 1, "The pointer release failed.");
-            Require(sent == 2, "The private control click was not delivered.");
+            var inputs = Enumerable.Range(0, clickCount).SelectMany(_ => new[] { down, up }).ToArray();
+            uint sent = SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<ScrollInput>());
+            if (sent % 2 == 1) Require(SendInput(1, [up], Marshal.SizeOf<ScrollInput>()) == 1, "The pointer release failed.");
+            Require(sent == inputs.Length, "The private control click was not delivered.");
             await WaitFor(() => Task.FromResult(completed()), description);
         }
         finally

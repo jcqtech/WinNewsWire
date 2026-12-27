@@ -50,6 +50,60 @@
                                    Text="Native Windows port built with WinUI 3 and .NET. Source available under the same MIT License as NetNewsWire." />
                     </StackPanel>
 
+                    <TextBlock Text="NetNewsWire contributors" Style="{StaticResource SubtitleTextBlockStyle}" />
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Contributing Developers" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://stuartbreckenridge.net/" Content="Stuart Breckenridge" Padding="0" />
+                        <HyperlinkButton NavigateUri="https://github.com/vincode-io" Content="Maurice Parker" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="App Icon" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://hachyderm.io/@bradellis" Content="Brad Ellis" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Miniflux Syncing" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://github.com/dave-atx" Content="Dave Marquard" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Feedly Syncing" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://twitter.com/kielgillard" Content="Kiel Gillard" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="NewsBlur Syncing" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://mastodon.social/@anhdo" Content="Anh Do" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Under-the-hood magic and CSS" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://github.com/wevah" Content="Nate Weaver" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Newsfoot (JS footnote displayer)" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://github.com/brehaut/" Content="Andrew Brehaut" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Help Book" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://github.com/nostodnayr" Content="Ryan Dotson" Padding="0" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Additional contributions" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <HyperlinkButton NavigateUri="https://github.com/danielpunkass" Content="Daniel Jalkut" Padding="0" />
+                        <HyperlinkButton NavigateUri="https://rhonabwy.com/" Content="Joe Heck" Padding="0" />
+                        <HyperlinkButton NavigateUri="https://github.com/olofhellman" Content="Olof Hellman" Padding="0" />
+                        <HyperlinkButton NavigateUri="https://blog.rizwan.dev/" Content="Rizwan Mohamed Ibrahim" Padding="0" />
+                        <HyperlinkButton NavigateUri="https://github.com/philviso" Content="Phil Viso" Padding="0" />
+                        <HyperlinkButton NavigateUri="https://github.com/Ranchero-Software/NetNewsWire/graphs/contributors"
+                                         Content="Many more contributors" Padding="0" />
+                    </StackPanel>
+
                     <StackPanel Spacing="4">
                         <TextBlock Text="Third-party libraries" Style="{StaticResource BodyStrongTextBlockStyle}" />
                         <TextBlock TextWrapping="Wrap">

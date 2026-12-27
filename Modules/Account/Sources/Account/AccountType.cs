@@ -12,6 +12,7 @@ public enum AccountType
     Inoreader = 21,
     BazQux = 22,
     TheOldReader = 23,
+    Miniflux = 24,
 }
 
 public static class AccountTypeExtensions
@@ -28,6 +29,7 @@ public static class AccountTypeExtensions
         AccountType.Inoreader => "Inoreader",
         AccountType.BazQux => "BazQux",
         AccountType.TheOldReader => "The Old Reader",
+        AccountType.Miniflux => "Miniflux",
         _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 }

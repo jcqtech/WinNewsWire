@@ -76,6 +76,21 @@ public sealed class AccountManager : IDisposable, IAsyncDisposable
     public bool AnyAccountHasNetNewsWireNewsSubscription()
         => AnyAccountHasFeedWithUrl(NetNewsWireNewsUrl) || AnyAccountHasFeedWithUrl(JsonNetNewsWireNewsUrl);
 
+    public bool DuplicateServiceAccount(AccountType type, string? username, Uri? endpoint = null, Account? excluding = null)
+        => DuplicateServiceAccount(type, username, endpoint, Accounts.Where(account => !ReferenceEquals(account, excluding)));
+
+    internal static bool DuplicateServiceAccount(AccountType type, string? username, Uri? endpoint, IEnumerable<Account> accounts)
+    {
+        if (type == AccountType.OnMyMac) return false;
+        var normalized = NormalizedEndpointForComparison(endpoint);
+        return accounts.Any(account => account.Type == type && account.CredentialUsername == username
+            && (normalized is null || NormalizedEndpointForComparison(account.Settings.EndpointUrl) is not { } previous || normalized == previous));
+    }
+
+    internal static string? NormalizedEndpointForComparison(Uri? endpoint)
+        => endpoint is { IsAbsoluteUri: true } && endpoint.Host.Length > 0
+            ? Miniflux.Miniflux.CredentialServer(endpoint) : null;
+
     private sealed record AccountMeta(int Type, string Name, bool IsActive, string? Username = null, string? Server = null);
 
     private static string MetaPath(string dir) => Path.Combine(dir, "Meta.json");
@@ -113,6 +128,7 @@ public sealed class AccountManager : IDisposable, IAsyncDisposable
                 else if (id.StartsWith("BazQux", StringComparison.Ordinal)) type = AccountType.BazQux;
                 else if (id.StartsWith("TheOldReader", StringComparison.Ordinal)) type = AccountType.TheOldReader;
                 else if (id.StartsWith("Feedly", StringComparison.Ordinal)) type = AccountType.Feedly;
+                else if (id.StartsWith("Miniflux", StringComparison.Ordinal)) type = AccountType.Miniflux;
                 else if (id.StartsWith("OneDrive-", StringComparison.Ordinal)) type = AccountType.OneDrive;
             }
             catch (Exception ex) when (id != DefaultAccountID && ex is (IOException or UnauthorizedAccessException or JsonException))
@@ -154,7 +170,10 @@ public sealed class AccountManager : IDisposable, IAsyncDisposable
     public Account CreateAuthenticatedAccount(AccountType type, string name, IAccountDelegate accountDelegate, IReadOnlyCollection<Credentials> credentials)
     {
         Account.ValidateAuthentication(type, accountDelegate, credentials);
-        CredentialsManager.StoreMany(credentials, AccountCredentials.ServerFor(type, accountDelegate.Server));
+        if (type == AccountType.Miniflux && DuplicateServiceAccount(type, accountDelegate.CredentialUsername,
+            accountDelegate.Server is { } endpoint ? new Uri(endpoint) : null))
+            throw new InvalidOperationException("This Miniflux account has already been added.");
+        CredentialsManager.StoreMany(credentials, AccountCredentials.ServerFor(type, accountDelegate.Server), replaceExisting: type == AccountType.Miniflux);
         return CreateRemoteAccount(type, name, accountDelegate);
     }
 

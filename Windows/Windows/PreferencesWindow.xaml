@@ -279,6 +279,12 @@
                                             <FontIcon Glyph="&#xE838;" FontSize="14"
                                                       AutomationProperties.AccessibilityView="Raw" />
                                         </Button>
+                                        <Button x:Name="OpenThemesGalleryButton" Click="OpenThemesGallery_Click"
+                                                ToolTipService.ToolTip="Open Themes Gallery"
+                                                AutomationProperties.Name="Open Themes Gallery">
+                                            <FontIcon Glyph="&#xE774;" FontSize="14"
+                                                      AutomationProperties.AccessibilityView="Raw" />
+                                        </Button>
                                     </StackPanel>
                                     <TextBlock x:Name="ThemeErrorText" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
                                                Visibility="Collapsed" TextWrapping="Wrap" Margin="0,6,0,0"

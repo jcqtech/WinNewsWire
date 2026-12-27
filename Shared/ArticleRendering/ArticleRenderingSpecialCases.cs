@@ -31,6 +31,8 @@ public static class ArticleRenderingSpecialCases
     private static readonly Regex FlickrImage = new(
         "<img src=\"(https://live\\.staticflickr\\.com/[^\"]+_)[a-z]\\.jpg\" width=\"\\d+\" height=\"\\d+\"",
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex BrettTerpstraImageSuffix = new(@"(?:_fb)?(?:\.\d+)?(?=\.[A-Za-z0-9]+$)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public static bool ShouldDisableJavaScript(IEnumerable<string?> urls)
         => urls.Any(url => url is not null && SpecialCases.UrlStringMatchesDomain(url, ["slashdot.org", "blog.rust-lang.org"]));
@@ -67,6 +69,18 @@ public static class ArticleRenderingSpecialCases
     public static string RemovingEngadgetImagePrefix(string fileName, string imageUrl)
         => fileName.StartsWith("l-", StringComparison.Ordinal) && SpecialCases.UrlStringMatchesDomain(imageUrl, ["engadget.com"])
             ? fileName[2..] : fileName;
+
+    public static string RemovingBrettTerpstraImageSuffixes(string fileName, string imageUrl)
+        => SpecialCases.UrlStringMatchesDomain(imageUrl, ["brettterpstra.com"])
+            ? BrettTerpstraImageSuffix.Replace(fileName, "") : fileName;
+
+    public static bool IsBloggerThumbnail(string? imageUrl)
+        => imageUrl is not null && SpecialCases.UrlStringMatchesDomain(imageUrl, ["blogger.googleusercontent.com", "bp.blogspot.com"])
+            && new Uri(imageUrl).AbsolutePath.Split('/').Any(component => component.StartsWith("s72-", StringComparison.Ordinal));
+
+    public static bool BodyHasSubstackTopImage(string? imageUrl, string body)
+        => imageUrl is not null && SpecialCases.UrlStringMatchesDomain(imageUrl, ["substackcdn.com", "substack-post-media.s3.amazonaws.com"])
+            && body.Contains("&quot;topImage&quot;:true", StringComparison.Ordinal);
 
     public static string RemoveStrayLineBreaksIfNeeded(string html, string? feedUrl, string? homePageUrl)
         => new[] { feedUrl, homePageUrl }.Any(url => url is not null

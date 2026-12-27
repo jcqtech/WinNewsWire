@@ -563,6 +563,28 @@ public sealed partial class ArticlesDatabaseStore : IDisposable
             return Task.FromResult(result);
         });
 
+    public Task DeleteStatusesAsync(IEnumerable<string> articleIDs)
+    {
+        var ids = articleIDs.Distinct(StringComparer.Ordinal).ToArray();
+        if (ids.Length == 0) return Task.CompletedTask;
+        return Queue.RunAsync(connection =>
+        {
+            using var transaction = connection.BeginTransaction();
+            foreach (var batch in ids.Chunk(500))
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM statuses WHERE articleID IN ("
+                    + string.Join(",", batch.Select((_, i) => $"@id{i}")) + ");";
+                for (int i = 0; i < batch.Length; i++) command.Parameters.AddWithValue($"@id{i}", batch[i]);
+                command.ExecuteNonQuery();
+            }
+            transaction.Commit();
+            _statuses.Remove(ids);
+            foreach (var id in ids) _articlesCache.TryRemove(id, out _);
+            return Task.CompletedTask;
+        });
+    }
+
     public Task<HashSet<string>> FetchStatusArticleIDsAsync(ArticleStatus.Key key, bool value)
     {
         if (!Enum.IsDefined(key)) throw new ArgumentOutOfRangeException(nameof(key));
