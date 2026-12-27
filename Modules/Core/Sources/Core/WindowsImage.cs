@@ -13,7 +13,7 @@ public static partial class WindowsImage
     private static readonly Guid Bgra32 = new("6fddc324-4e03-4bfe-b185-3d77768dc90f");
     private static readonly Guid PremultipliedBgra32 = new("6fddc324-4e03-4bfe-b185-3d77768dc910");
 
-    public static byte[] ScaledImageData(byte[] data, int maxPixelSize)
+    public static byte[] ScaledImageData(byte[] data, int maxPixelSize, bool alwaysEncodePng = false)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPixelSize);
@@ -34,7 +34,7 @@ public static partial class WindowsImage
             resources.Add(frame);
             var source = ConvertPixels(factory, frame, PremultipliedBgra32, resources);
             bool needsResize = largestDimension > maxPixelSize;
-            if (!needsResize && count == 1)
+            if (!needsResize && count == 1 && !alwaysEncodePng)
             {
                 ReadPixels(source, out _, out _);
                 return data;

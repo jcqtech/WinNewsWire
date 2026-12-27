@@ -45,6 +45,8 @@ public partial class App
             _initialActivation = AppInstance.GetCurrent().GetActivatedEventArgs();
             if (!_activationInstance.IsCurrent)
             {
+                // Pass the shell's foreground right to the process that actually owns the reader window.
+                AllowSetForegroundWindow(_activationInstance.ProcessId);
                 await _activationInstance.RedirectActivationToAsync(_initialActivation);
                 Exit();
                 return false;
@@ -217,6 +219,9 @@ public partial class App
                 throw new NotSupportedException("This Windows activation type is not supported: " + args.Kind);
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(uint processId);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);

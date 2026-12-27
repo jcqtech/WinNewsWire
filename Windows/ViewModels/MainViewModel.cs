@@ -134,6 +134,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private SidebarItem? _selectedSidebarItem;
     private IReadOnlyList<SidebarItem> _selectedSidebarItems = [];
     private bool _changingSidebarSelection;
+    private SidebarItem? _linkedSmartFeed;
     public IReadOnlyList<SidebarItem> SelectedSidebarItems => _selectedSidebarItems;
     public bool HasMultipleSidebarSelection => SelectedSidebarItems.Count > 1;
 
@@ -668,6 +669,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         var selection = items.Where(item => item.Identity is not null).DistinctBy(item => item.Identity).ToArray();
         if (_selectedSidebarItems.SequenceEqual(selection)) return;
+        _linkedSmartFeed = null;
         bool changed = !_selectedSidebarItems.Select(item => item.Identity).ToHashSet()
             .SetEquals(selection.Select(item => item.Identity));
         if (changed) NotifySelectionNavigationStarting();
@@ -1176,8 +1178,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (selection.Length == 0)
             {
-                results = await FetchSidebarArticlesAsync(null, selectedIDs);
-                title = "All Unread";
+                title = _linkedSmartFeed?.Title ?? "All Unread";
+                results = await FetchSidebarArticlesAsync(_linkedSmartFeed, selectedIDs);
             }
             else if (selection.Length == 1)
             {
@@ -1722,6 +1724,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             AppActivationKind.ShowUnread => SmartFeedsController.Shared.UnreadFeed,
             AppActivationKind.ShowToday => SmartFeedsController.Shared.TodayFeed,
             AppActivationKind.ShowStarred => SmartFeedsController.Shared.StarredFeed,
+            AppActivationKind.ShowFeed => null,
             _ => throw new ArgumentException("The activation does not identify a timeline.", nameof(request))
         };
         _restoringWindowState = true;
@@ -1729,13 +1732,23 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             BuildSidebar();
             SearchQuery = "";
-            SelectedSidebarItem = SidebarItems.SelectMany(section => section.Children).First(item => ReferenceEquals(item.Tag, smart));
+            var row = smart is null
+                ? FindSidebarItemForFeed(request.AccountID!, request.Target!)
+                    ?? throw new InvalidOperationException(AppStrings.Get("WidgetFeedUnavailable"))
+                : SidebarItems.SelectMany(section => section.Children).FirstOrDefault(item => ReferenceEquals(item.Tag, smart));
+            SetSelectedSidebarItems(row is null ? [] : [row]);
+            // A widget can link to a hidden smart feed. Display its timeline without unhiding it in Preferences.
+            if (row is null && smart is not null)
+            {
+                SetSelectedArticles([]);
+                _linkedSmartFeed = new SidebarItem { ItemType = SidebarItemType.SmartFeed, Title = smart.NameForDisplay, Tag = smart };
+            }
             if (request.ArticleID is null) { await FilterArticlesAsync(); return; }
             foreach (var account in AppService.Shared.Accounts.SortedActiveAccounts)
             {
                 if (request.AccountID is not null && account.AccountID != request.AccountID) continue;
                 var article = (await account.Database.FetchArticlesByIDsAsync([request.ArticleID])).FirstOrDefault();
-                if (article is null) continue;
+                if (article is null || (smart is null && article.FeedID != request.Target)) continue;
                 var identity = new ArticleIdentityKey(account.AccountID, article.ArticleID);
                 await FilterArticlesAsync(identity);
                 if (SelectedArticle is not { } selected || Identity(selected) != identity)

@@ -284,6 +284,20 @@ public sealed class FeedImageDownloader : IAsyncDisposable
         => RunOperationAsync(async token => await IconCoreAsync(feed, token).ConfigureAwait(false)
             ?? await FaviconCoreAsync(feed, token).ConfigureAwait(false), ct);
 
+    public DownloadedImage? CachedIcon(FeedImageSource feed)
+    {
+        var home = HomePage(feed);
+        if (!ShouldSkipFeedIcon(feed.FeedUrl))
+        {
+            if (OwnIconUrl(feed) is { Length: > 0 } own && _images.CachedImage(SanitizedIconUrl(own)) is { } icon)
+                return icon;
+            if (home is not null && !ShouldSkipFeedIcon(home) && _database.HomePageIconUrl(home) is { } known
+                && _images.CachedImage(known) is { } discovered) return discovered;
+        }
+        if (feed.FaviconUrl is { } url && _images.CachedImage(url) is { } favicon) return favicon;
+        return home is not null && _database.FaviconUrl(home) is { } cached ? _images.CachedImage(cached) : null;
+    }
+
     private async Task<DownloadedImage?> IconCoreAsync(FeedImageSource feed, CancellationToken ct,
         HtmlMetadataRecord? homePageMetadata = null, bool announceRecovery = true)
     {

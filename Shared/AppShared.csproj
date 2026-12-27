@@ -30,6 +30,7 @@
     <EmbeddedResource Include="Resources\main.js" />
     <EmbeddedResource Include="Resources\main_windows.js" />
     <EmbeddedResource Include="Resources\newsfoot.js" />
+    <EmbeddedResource Include="Widgets\Icons\*.png" />
     <Content Include="Resources\Themes\**\*" Link="Themes\%(RecursiveDir)%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

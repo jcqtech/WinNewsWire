@@ -4,10 +4,11 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  IgnorableNamespaces="uap rescap com desktop">
+  IgnorableNamespaces="uap uap3 rescap com desktop">
 
   <Identity
     Name="JCQTechnology.WinNewsWire"
@@ -59,12 +60,69 @@
             <com:ExeServer Executable="WinNewsWire\WinNewsWire.exe" DisplayName="WinNewsWire" Arguments="----AppNotificationActivated:">
               <com:Class Id="263e45c0-db51-4abc-b82c-47a5a518b381" />
             </com:ExeServer>
+            <com:ExeServer Executable="WinNewsWire\WinNewsWire.exe" DisplayName="WinNewsWire" Arguments="--widget-provider">
+              <com:Class Id="0fa8d68d-ce38-467d-918b-16184266ef2f" />
+            </com:ExeServer>
             <com:ExeServer Executable="WinNewsWire\Automation\WinNewsWire.ComServer.exe" DisplayName="WinNewsWire scripting" Arguments="-Embedding">
               <com:Class Id="4B97D46F-41B4-4689-9466-04B87EC7A2B0" />
             </com:ExeServer>
             <com:ProgId Id="WinNewsWire.Application" Clsid="4B97D46F-41B4-4689-9466-04B87EC7A2B0" />
           </com:ComServer>
         </com:Extension>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" Id="WinNewsWireWidgets" DisplayName="WinNewsWire" PublicFolder="Public">
+            <uap3:Properties>
+              <WidgetProvider>
+                <ProviderIcons><Icon Path="Public\Widget.png" /></ProviderIcons>
+                <Activation><CreateInstance ClassId="0fa8d68d-ce38-467d-918b-16184266ef2f" /></Activation>
+                <Definitions>
+                  <Definition Id="Unread" DisplayName="WinNewsWire - Unread" Description="See your latest unread articles." AdditionalInfoUri="winnewswire://showunread">
+                    <Capabilities>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Public\Widget.png" /></Icons>
+                      <Screenshots><Screenshot Path="Public\Unread.png" DisplayAltText="Latest unread articles with feed names, dates, and times." /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Public\UnreadDark.png" DisplayAltText="Latest unread articles with feed names, dates, and times." /></Screenshots></DarkMode>
+                    </ThemeResources>
+                  </Definition>
+                  <Definition Id="Today" DisplayName="WinNewsWire - Today" Description="See a mix of today's articles or choose a feed. Optionally show only unread articles." AdditionalInfoUri="winnewswire://showtoday" IsCustomizable="true">
+                    <Capabilities>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="small" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Public\Widget.png" /></Icons>
+                      <Screenshots><Screenshot Path="Public\Today.png" DisplayAltText="A mix of today's articles with dates, times, and the unread count." /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Public\TodayDark.png" DisplayAltText="A mix of today's articles with dates, times, and the unread count." /></Screenshots></DarkMode>
+                    </ThemeResources>
+                  </Definition>
+                  <Definition Id="Starred" DisplayName="WinNewsWire - Starred" Description="Return to your latest starred articles." AdditionalInfoUri="winnewswire://showstarred">
+                    <Capabilities>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Public\Widget.png" /></Icons>
+                      <Screenshots><Screenshot Path="Public\Starred.png" DisplayAltText="Latest starred articles with feed names, dates, and times." /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Public\StarredDark.png" DisplayAltText="Latest starred articles with feed names, dates, and times." /></Screenshots></DarkMode>
+                    </ThemeResources>
+                  </Definition>
+                  <Definition Id="Summary" DisplayName="WinNewsWire - Summary" Description="See Unread, Today, and Starred totals at a glance." AdditionalInfoUri="winnewswire://open">
+                    <Capabilities><Capability><Size Name="small" /></Capability></Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Public\Widget.png" /></Icons>
+                      <Screenshots><Screenshot Path="Public\Summary.png" DisplayAltText="Unread, Today, and Starred counts." /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Public\SummaryDark.png" DisplayAltText="Unread, Today, and Starred counts." /></Screenshots></DarkMode>
+                    </ThemeResources>
+                  </Definition>
+                </Definitions>
+              </WidgetProvider>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
         <com:Extension Category="windows.comInterface">
           <com:ComInterface>
             <com:Interface Id="89804C8C-193C-4A22-9595-B23C0719F241" UseUniversalMarshaler="true">

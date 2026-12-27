@@ -14,6 +14,13 @@ public sealed class AccountManager : IDisposable, IAsyncDisposable
     private static readonly Lazy<AccountManager> SharedManager = new(() => new AccountManager());
     public static AccountManager Shared => SharedManager.Value;
 
+    /// <summary>Opens an existing profile for a single refresh while the reader is closed.</summary>
+    public static AccountManager? OpenForBackgroundRefresh()
+    {
+        var directory = Path.Combine(AppConfig.AccountsDirectory, DefaultAccountID);
+        return File.Exists(Path.Combine(directory, "DB.sqlite3")) ? new AccountManager() : null;
+    }
+
     private readonly Dictionary<string, Account> _accounts = new();
     private readonly object _gate = new();
     private readonly Dictionary<string, TaskCompletionSource> _removing = new(StringComparer.Ordinal);

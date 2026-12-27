@@ -20,6 +20,21 @@ public sealed class FeedImageDownloaderTests
     private static readonly byte[] Image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZssAAAAASUVORK5CYII=");
 
     [Fact]
+    public async Task CachedIconsNeverStartDownloadsAndUseTheSameHomepageMapping()
+    {
+        await using var fixture = new Fixture((_, _) => Task.FromResult(Response(HttpStatusCode.OK, Image)));
+        var feed = new FeedImageSource(Feed, Home, FaviconUrl: Home + "favicon.png");
+        Assert.Null(fixture.Images.CachedIcon(feed));
+        Assert.Empty(fixture.Requests);
+        var image = await fixture.Images.FaviconAsync(feed);
+        Assert.NotNull(image);
+        await fixture.ImageDatabase.SaveHomePageFaviconAsync(Home, image.Url);
+        Assert.Same(image, fixture.Images.CachedIcon(feed with { FaviconUrl = null }));
+        Assert.Null(fixture.Images.CachedIcon(feed with { FaviconUrl = null, HomePageUrl = "https://new.test/" }));
+        Assert.Single(fixture.Requests);
+    }
+
+    [Fact]
     public async Task PreferredIconsUseFaviconsOnlyAfterEarlierSourcesAreUnavailable()
     {
         await using var fixture = new Fixture((request, _) => Task.FromResult(request.RequestUri!.AbsolutePath switch

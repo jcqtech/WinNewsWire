@@ -258,6 +258,21 @@
   <data name="ShowUnreadFeed" xml:space="preserve"><value>Show All Unread</value></data>
   <data name="ShowStarredFeed" xml:space="preserve"><value>Show Starred</value></data>
   <data name="SmartFeedHidden" xml:space="preserve"><value>This smart feed is hidden in Preferences.</value></data>
+  <data name="WidgetUnread" xml:space="preserve"><value>Unread</value></data>
+  <data name="WidgetToday" xml:space="preserve"><value>Today</value></data>
+  <data name="WidgetStarred" xml:space="preserve"><value>Starred</value></data>
+  <data name="WidgetSummary" xml:space="preserve"><value>Summary</value></data>
+  <data name="WidgetUnreadEmpty" xml:space="preserve"><value>There are no unread articles.</value></data>
+  <data name="WidgetTodayEmpty" xml:space="preserve"><value>There are no recent articles.</value></data>
+  <data name="WidgetStarredEmpty" xml:space="preserve"><value>There are no starred articles.</value></data>
+  <data name="WidgetTodayCount" xml:space="preserve"><value>{0:N0}, {1:N0} unread</value></data>
+  <data name="WidgetFeedEmpty" xml:space="preserve"><value>There are no articles in this feed.</value></data>
+  <data name="WidgetFeedUnavailable" xml:space="preserve"><value>This feed is no longer available. Choose another in Customize widget.</value></data>
+  <data name="WidgetUnreadOnly" xml:space="preserve"><value>Unread only</value></data>
+  <data name="WidgetSave" xml:space="preserve"><value>Save</value></data>
+  <data name="WidgetFeedAccount" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="WidgetOpenApp" xml:space="preserve"><value>Open WinNewsWire to update your feeds.</value></data>
+  <data name="WidgetUntitled" xml:space="preserve"><value>Untitled</value></data>
   <data name="TimelineIconSize" xml:space="preserve"><value>Timeline icon size</value></data>
   <data name="TimelineTextSize" xml:space="preserve"><value>Timeline text size</value></data>
   <data name="TimelineNumberOfLines" xml:space="preserve"><value>Title and preview lines</value></data>

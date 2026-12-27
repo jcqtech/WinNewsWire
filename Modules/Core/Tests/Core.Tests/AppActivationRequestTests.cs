@@ -33,6 +33,13 @@ public sealed class AppActivationRequestTests
     }
 
     [Fact]
+    public void SubscriptionWidgetRoutesAreScopedToTheAccountAndFeed()
+    {
+        var request = AppActivationRequest.FromInput("winnewswire://showfeed?account=local%2B1&feed=feed%2Fone%3Fkey%3Da%26b&id=item%252F1");
+        Assert.Equal(new(AppActivationKind.ShowFeed, "feed/one?key=a&b", "item%2F1", "local+1"), request);
+    }
+
+    [Fact]
     public void AFragmentDoesNotBecomeActivationQueryParameters()
         => Assert.Null(AppActivationRequest.FromInput("nnw://showunread#section?id=not-an-article").ArticleID);
 
@@ -52,6 +59,8 @@ public sealed class AppActivationRequestTests
     [InlineData("winnewswire://showunread/path")]
     [InlineData("winnewswire://showunread?id=1&id=2")]
     [InlineData("winnewswire://showunread?id=%zz")]
+    [InlineData("winnewswire://showfeed?feed=news")]
+    [InlineData("winnewswire://showfeed?account=one&feed=")]
     [InlineData("winnewswire://theme?url=%")]
     public void UnsupportedAndAmbiguousLinksAreRejected(string input)
         => Assert.Throws<ArgumentException>(() => AppActivationRequest.FromInput(input));

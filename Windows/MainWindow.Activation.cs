@@ -3,7 +3,9 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Linq;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Threading;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using WinNewsWire.AppShared;
@@ -53,10 +55,14 @@ public sealed partial class MainWindow
 
     internal async Task HandleActivationAsync(AppActivationRequest request, StorageFile? file = null)
     {
+        if (_closed || MainContentControl.IsShuttingDown) throw new InvalidOperationException("The window is closing.");
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+            presenter.Restore();
+        Activate();
+        SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
         await MainContentControl.Initialization;
         await Restoration;
         if (_closed || MainContentControl.IsShuttingDown) throw new InvalidOperationException("The window is closing.");
-        Activate();
         switch (request.Kind)
         {
             case AppActivationKind.ShowMainWindow:
@@ -80,12 +86,16 @@ public sealed partial class MainWindow
             case AppActivationKind.ShowUnread:
             case AppActivationKind.ShowToday:
             case AppActivationKind.ShowStarred:
+            case AppActivationKind.ShowFeed:
                 await MainContentControl.ViewModel.RevealActivationAsync(request);
                 return;
             default:
                 throw new ArgumentException("The activation action is not supported.", nameof(request));
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr window);
 
     private Task InstallThemeAsync(string? path, Uri? url)
     {

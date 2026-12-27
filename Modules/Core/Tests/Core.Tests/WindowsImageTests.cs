@@ -132,6 +132,15 @@ public sealed class WindowsImageTests
     }
 
     [Fact]
+    public void SmallIcoCanBeEncodedAsInlinePngWithoutUpscaling()
+    {
+        var ico = Ico((16, 16, Png(16, 16, Red)));
+        var image = ReadPng(WindowsImage.ScaledImageData(ico, 28, alwaysEncodePng: true));
+        Assert.Equal((16, 16), (image.Width, image.Height));
+        Assert.All(image.Pixels.Chunk(4), pixel => Assert.Equal(Red, pixel));
+    }
+
+    [Fact]
     public void IndexedColorIcoKeepsItsPaletteRatherThanBecomingGrayscale()
     {
         var ico = Ico((16, 16, IndexedIcon(16, 16, 1)), (48, 48, IndexedIcon(48, 48, 0)));

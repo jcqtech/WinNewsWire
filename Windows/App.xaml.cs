@@ -31,6 +31,9 @@ namespace WinNewsWire
     public partial class App : Application
     {
         private Window? _window;
+#if !PARITY_PROBE
+        private EventWaitHandle? _widgetReader;
+#endif
         private readonly List<MainWindow> _mainWindows = new();
         private readonly HashSet<MainWindow> _closingMainWindows = new();
         private readonly HashSet<MainWindow> _allowNativeClose = new();
@@ -180,6 +183,15 @@ namespace WinNewsWire
             return;
 #else
             if (!await RegisterActivationAsync()) return;
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+            {
+                try { _widgetReader = await Widgets.WidgetRefreshGate.EnterReaderAsync(Widgets.WidgetPublisher.RefreshEventName); }
+                catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException
+                    or UnauthorizedAccessException or IOException or WaitHandleCannotBeOpenedException)
+                {
+                    LogException("Coordinate widget refresh", ex);
+                }
+            }
             try { WinNewsWire.AppRuntime.AppService.Shared.Start(); }
             catch (Exception ex) { LogException("AppService.Start", ex); }
 
@@ -358,6 +370,9 @@ namespace WinNewsWire
             _allowNativeClose.Remove(window);
             if (ReferenceEquals(_window, window)) _window = MainWindows.LastOrDefault();
             if (_mainWindows.Count > 0) return;
+#if !PARITY_PROBE
+            _widgetReader?.Dispose();
+#endif
             if (_activationInstance is not null) _activationInstance.Activated -= Instance_Activated;
             if (_notificationActivation is not null) _notificationActivation.NotificationInvoked -= Notification_Invoked;
             try { Exit(); }

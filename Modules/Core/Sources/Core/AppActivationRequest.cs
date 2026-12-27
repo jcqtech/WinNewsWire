@@ -9,7 +9,8 @@ public enum AppActivationKind
     InstallThemeUrl,
     ShowUnread,
     ShowToday,
-    ShowStarred
+    ShowStarred,
+    ShowFeed
 }
 
 public sealed record AppActivationRequest(
@@ -127,6 +128,7 @@ public sealed record AppActivationRequest(
             "showunread" => new(AppActivationKind.ShowUnread, ArticleID: id, AccountID: account),
             "showtoday" => new(AppActivationKind.ShowToday, ArticleID: id, AccountID: account),
             "showstarred" => new(AppActivationKind.ShowStarred, ArticleID: id, AccountID: account),
+            "showfeed" => new(AppActivationKind.ShowFeed, Required("feed"), id, Required("account")),
             "icon" or "open" => new(AppActivationKind.ShowMainWindow),
             _ => throw new ArgumentException("The application link specifies an unknown action.", nameof(uri))
         };

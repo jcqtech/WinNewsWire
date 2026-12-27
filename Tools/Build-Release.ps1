@@ -19,6 +19,22 @@ function Assert-PeArchitecture([IO.Stream]$Stream, [string]$Architecture) {
     }
     finally { $buffer.Dispose() }
 }
+function Assert-IntegratedWidgets([xml]$Manifest, [IO.Compression.ZipArchive]$Payload) {
+    $apps = $Manifest.SelectNodes("/*[local-name()='Package']/*[local-name()='Applications']/*[local-name()='Application']")
+    if ($apps.Count -ne 1 -or $apps[0].GetAttribute('Executable') -ne 'WinNewsWire\WinNewsWire.exe') {
+        throw 'The reader and widgets must ship as one WinNewsWire application.'
+    }
+    $app = $apps[0]
+    $provider = $app.SelectSingleNode(".//*[local-name()='AppExtension' and @Name='com.microsoft.windows.widgets']//*[local-name()='WidgetProvider']")
+    $server = $app.SelectSingleNode(".//*[local-name()='ExeServer' and @Arguments='--widget-provider']")
+    if (!$provider -or !$server -or $server.Executable -ne $app.Executable -or
+        $server.Class.Id -ne $provider.Activation.CreateInstance.ClassId) {
+        throw 'The widget host must activate the WinNewsWire reader executable in provider mode.'
+    }
+    foreach ($asset in $provider.SelectNodes(".//*[@Path]")) {
+        if (!$Payload.GetEntry($asset.Path.Replace('\', '/'))) { throw "Missing widget artwork: $($asset.Path)" }
+    }
+}
 $root = Split-Path $PSScriptRoot
 [xml]$manifest = Get-Content -LiteralPath (Join-Path $root 'Packaging\Package.appxmanifest')
 $version = $manifest.Package.Identity.Version
@@ -75,6 +91,7 @@ try {
                     $inner.Package.Identity.ProcessorArchitecture -ne $architecture) {
                     throw "Wrong identity/version/architecture inside $package"
                 }
+                Assert-IntegratedWidgets $inner $payload
                 foreach ($required in 'WinNewsWire.exe', 'WinNewsWire.RefreshWorker.exe',
                     'WinNewsWire.ComServer.exe', 'WinNewsWire.Automation.tlb') {
                     $files = @($payload.Entries | Where-Object { $_.Name -eq $required })

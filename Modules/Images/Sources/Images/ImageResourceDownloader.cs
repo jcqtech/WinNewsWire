@@ -405,7 +405,7 @@ internal sealed class ImageResourceDownloader : IAsyncDisposable
         return new(image);
     }
 
-    private DownloadedImage? CachedImage(string url)
+    internal DownloadedImage? CachedImage(string url)
     {
         lock (_gate)
         {

@@ -33,6 +33,7 @@ public sealed partial class AppService
     private readonly AccountRefreshTimer _refreshTimer;
     private readonly ArticleStatusSyncTimer _syncTimer;
     private readonly WinNewsWire.Services.NewArticleNotifier _notifier;
+    private Widgets.WidgetPublisher? _widgets;
     private readonly CancellationTokenSource _lifetime = new();
     private Task _startup = Task.CompletedTask;
 #if PARITY_PROBE
@@ -83,6 +84,7 @@ public sealed partial class AppService
         _started = true;
         _refreshTimer.Start();
         _syncTimer.Start();
+        _widgets = Widgets.WidgetPublisher.Start(Accounts, Defaults);
         QueueAutomationUpdate();
         _startup = RefreshInitiallyAsync(_lifetime.Token);
     }
@@ -117,6 +119,7 @@ public sealed partial class AppService
     {
         await StopAutomationAsync();
         await Speech.StopAsync();
+        if (_widgets is not null) await _widgets.StopAsync();
         Task maintenance;
         lock (_maintenanceGate) maintenance = _maintenance;
         try

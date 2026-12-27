@@ -202,7 +202,7 @@ public sealed partial class ArticlesDatabaseStore : IDisposable
             var sql = @$"SELECT a.articleID, a.feedID, a.uniqueID, a.title, a.contentHTML, a.contentText, a.markdown, a.url, a.externalURL, a.summary, a.imageURL, a.datePublished, a.dateModified, s.read, s.starred, s.dateArrived
                          FROM articles a JOIN statuses s ON a.articleID = s.articleID
                          WHERE a.feedID IN ({placeholders}) AND s.read = 0";
-            if (limit is not null) sql += $" ORDER BY a.datePublished DESC LIMIT {limit.Value}";
+            if (limit is not null) sql += $" ORDER BY COALESCE(a.datePublished, s.dateArrived) DESC, a.articleID LIMIT {limit.Value}";
             cmd.CommandText = sql + ";";
             for (int i = 0; i < ids.Count; i++) cmd.Parameters.AddWithValue($"@f{i}", ids[i]);
             return Task.FromResult(ReadAll(cmd));
@@ -220,7 +220,7 @@ public sealed partial class ArticlesDatabaseStore : IDisposable
             var sql = @$"SELECT a.articleID, a.feedID, a.uniqueID, a.title, a.contentHTML, a.contentText, a.markdown, a.url, a.externalURL, a.summary, a.imageURL, a.datePublished, a.dateModified, s.read, s.starred, s.dateArrived
                          FROM articles a JOIN statuses s ON a.articleID = s.articleID
                          {(where.Length == 0 ? "WHERE " : where)} s.starred = 1";
-            if (limit is not null) sql += $" ORDER BY a.datePublished DESC LIMIT {limit.Value}";
+            if (limit is not null) sql += $" ORDER BY COALESCE(a.datePublished, s.dateArrived) DESC, a.articleID LIMIT {limit.Value}";
             cmd.CommandText = sql + ";";
             for (int i = 0; i < ids.Count; i++) cmd.Parameters.AddWithValue($"@f{i}", ids[i]);
             return Task.FromResult(ReadAll(cmd));
@@ -619,7 +619,7 @@ public sealed partial class ArticlesDatabaseStore : IDisposable
             AddTodayParameters(cmd, ids);
             if (limit is not null)
             {
-                cmd.CommandText += " ORDER BY COALESCE(a.datePublished, s.dateArrived) DESC LIMIT @limit";
+                cmd.CommandText += " ORDER BY COALESCE(a.datePublished, s.dateArrived) DESC, a.articleID LIMIT @limit";
                 cmd.Parameters.AddWithValue("@limit", limit.Value);
             }
             return Task.FromResult(ReadAll(cmd));

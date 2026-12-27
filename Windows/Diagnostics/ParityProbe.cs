@@ -310,6 +310,12 @@ internal static partial class ParityProbe
                     () => CheckSmartFeedVisibilityAsync(window));
                 return;
             }
+            if (Environment.GetCommandLineArgs().Contains("--widgets"))
+            {
+                await CheckAsync("Widget updates and activation with visible and hidden smart feeds",
+                    () => CheckWidgetsAsync(window, account, feed, article));
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--timeline-icon-policy"))
             {
                 await CheckAsync("Timeline icon policy works in standard and column layouts without empty icon slots",
