@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Subscribe to Feed</title>
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="popup.css">
+    <script src="popup.js" defer></script>
+</head>
+<body>
+    <header>
+        <img src="icons/extension-48.png" width="32" height="32" alt="">
+        <h1>Subscribe to Feed</h1>
+    </header>
+    <main>
+        <p id="page"></p>
+        <p id="status" role="status" aria-live="polite">Looking for feeds...</p>
+        <p id="error" role="alert" hidden></p>
+        <form id="subscribe-form">
+            <fieldset id="feeds" hidden>
+                <legend>Choose a feed</legend>
+                <div id="feed-list"></div>
+            </fieldset>
+            <button id="subscribe" class="primary" type="submit" disabled>Open in WinNewsWire</button>
+        </form>
+        <footer>
+            <button id="refresh" type="button" disabled>Search again</button>
+            <button id="settings" type="button">Reader settings</button>
+        </footer>
+    </main>
+</body>
+</html>

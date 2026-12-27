@@ -1,24 +1,42 @@
 :root {
-    color-scheme: light dark;
-    font: 16px/1.5 system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
-body {
-    margin: 0;
-    background: Canvas;
-    color: CanvasText;
+header { justify-content: center; padding: 1rem 1.5rem; }
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 42rem;
 }
 
 main {
     max-width: 42rem;
-    margin: 3rem auto;
+    margin: 2rem auto 3rem;
     padding: 0 1.5rem;
 }
 
-h1 { font-size: 1.8rem; }
-h2 { font-size: 1.2rem; }
-fieldset { margin: 1.5rem 0 1rem; }
-label { display: block; padding: 0.5rem; }
-button { font: inherit; padding: 0.4rem 1rem; }
-#error { border: 2px solid currentColor; padding: 1rem; }
-#status { min-height: 1.5em; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1.2rem; margin: 1.75rem 0 0.75rem; }
+p { margin: 0.75rem 0; }
+#settings {
+    padding: 1.25rem;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: var(--surface);
+}
+fieldset { min-width: 0; margin: 0 0 1rem; padding: 0; border: 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: 0.5rem; }
+label { display: flex; align-items: start; gap: 8px; padding: 0.5rem 0; cursor: pointer; }
+input[type="radio"] { flex: none; margin: 0.3rem 0 0; }
+fieldset:disabled label { color: var(--muted); cursor: default; }
+#error { margin-bottom: 1.5rem; overflow-wrap: anywhere; }
+#status { min-height: 1.5em; margin: 1rem 0 0; color: var(--muted); }
+code { font-size: 0.9em; padding: 2px 4px; border-radius: 4px; background: var(--surface); overflow-wrap: anywhere; }
+
+@media (forced-colors: active) {
+    #settings { border-color: CanvasText; }
+    fieldset:disabled label { color: GrayText; }
+}
